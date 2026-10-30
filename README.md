@@ -24,6 +24,15 @@
   - 成熟系统架构拆解 / 全流程调用时序
   - 动手实战 1（最小 A2A Demo）/ 动手实战 2（对接 RAG 与工具调用）
   - 生产落地 / 避坑专题 / 对比选型 / 收尾与资源清单 / 附录（JSON Schema）
+- **MCP 协议**：[Model Context Protocol](https://modelcontextprotocol.io/) 从入门到落地的系统笔记，
+  以规范 2025-11-25 为基准并覆盖 2026-07-28 无状态化改版（`docs/mcp/`）
+  - 概览与学习路线 — `docs/mcp/index.md`
+  - 开篇前言 / 核心定位 / 核心角色 / 与 A2A 的区别与配合
+  - 底层协议 JSON-RPC 2.0 / 传输层速览
+  - Tools / Resources / Prompts 三原语 / 生命周期与通知、心跳、错误机制
+  - 协议报文抓包解析 / 快速上手 / 传输模式深度对比
+  - Agent 接入（LangGraph、AgentScope）/ A2A Agent 内部调用 MCP
+  - 安全与沙箱 / 生产化与多实例部署 / 排错手册 / 生态与扩展 / 总结与附录
 - **AgentNovel 设计文档**：NovelCraft（AI 小说创作系统）的设计文档（`docs/agentnovel/`，
   整页 HTML 由 `deploy/html2vp.py` 转换，样式在 `docs/.vitepress/theme/agentnovel.css`）
   - 总览：把「跟 LLM 聊天写小说」变成一条可控的创作流水线 — `docs/agentnovel/index.md`
