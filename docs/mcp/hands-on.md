@@ -2,7 +2,13 @@
 
 用 Python 跑通 MCP（Model Context Protocol）stdio（标准输入输出）最小闭环：FastMCP 注册一个工具（Tool）与一个只读 Resource。客户端完成 initialize 与 tools/call，再接入 Claude Desktop 与 Inspector。
 
-前几篇拆过概念、消息格式与生命周期，这里直接动手。代码按 2025-11-25 版文档的 API 写；市面上大量现成 server、SDK 教程与 Claude Desktop 仍在使用这一代协议，2026-07-28 版换了包名与服务端入口，差异集中在第八节说明。
+前几篇拆过概念、消息格式与生命周期，这里直接动手。代码按 2025-11-25 版文档的 API 写；市面上大量现成 server、SDK 教程与 Claude Desktop 仍在使用这一代协议，2026-07-28 版换了包名与服务端入口，差异见[版本演进](/mcp/versions)。
+
+::: tip 本篇要点
+- 用一个最小 stdio Server 跑通完整链路。
+- 依次完成：装 SDK、写 server、用客户端验证、接进 Claude Desktop 或 Inspector。
+- 卡住时先看 `stderr` 与 Inspector 的 `tools/list`。
+:::
 
 ## 一、SDK 选型
 
@@ -25,7 +31,7 @@ MCP 官方维护多语言 SDK，按功能完整度、协议支持范围与维护
 
 做技术选型时，Tier 1 是默认起点：文档与示例更完整，维护投入更高，遇到问题时能对照的官方材料更多。Java 归在 Tier 2，Swift、PHP、Kotlin 归在 Tier 3；三个层级的差异来自官方对功能覆盖与维护投入的评级，具体定义见官方 SDK Tiering System 页面。
 
-### 1.2 两代 API
+**两代 API**
 
 SDK 与规范同步演进。2025-11-25 代文档对应 Python SDK 1.x 的 `FastMCP` 与 TypeScript 的 `@modelcontextprotocol/sdk`；2026-07-28 代文档已经换成新入口。
 
@@ -39,7 +45,7 @@ SDK 与规范同步演进。2025-11-25 代文档对应 Python SDK 1.x 的 `FastM
 
 本篇使用左列。Claude Desktop 与大量社区 server 仍按 `initialize` 握手工作，按这一代文档起步最容易对上现成例子。右列的代码不能直接套用左列的包名与导入路径。
 
-### 1.3 固定主版本
+**固定主版本**
 
 教程代码与 SDK 主版本必须对齐。Python 端把依赖限制在 1.x，TypeScript 端把 SDK 限制在 1.x；锁文件一起提交，团队与 CI 才会用同一套 API。
 
@@ -96,7 +102,7 @@ Python server 本身不依赖 Node；装 Node 只影响第六节与第七节。
 
 ## 三、最小 stdio Server
 
-### 3.1 项目结构
+**项目结构**
 
 ```text
 mcp-demo/
@@ -108,7 +114,7 @@ mcp-demo/
 
 `server.py` 是服务端，`client.py` 是验证用客户端，两个文件放在同一个 uv 项目里，共享同一套依赖。
 
-### 3.2 完整代码
+### 3.1 完整代码
 
 ```python
 import json
@@ -121,13 +127,11 @@ logger = logging.getLogger(__name__)
 
 mcp = FastMCP("demo")
 
-
 @mcp.tool()
 def add(a: int, b: int) -> int:
     """Add two integers and return the sum."""
     logger.info("add called with a=%s b=%s", a, b)
     return a + b
-
 
 @mcp.resource("config://server")
 def server_config() -> str:
@@ -137,16 +141,14 @@ def server_config() -> str:
         ensure_ascii=False,
     )
 
-
 def main() -> None:
     mcp.run(transport="stdio")
-
 
 if __name__ == "__main__":
     main()
 ```
 
-### 3.3 代码说明
+**代码说明**
 
 `FastMCP("demo")` 创建服务端实例，名字会出现在客户端看到的 server info 里。`@mcp.tool()` 把普通函数注册成工具：参数类型注解生成 input schema，docstring 生成工具描述。客户端调用 `add` 时，FastMCP 负责参数校验、调用函数、把返回值包装成 content block。
 
@@ -158,7 +160,7 @@ if __name__ == "__main__":
 
 stdio server 的另一条纪律：检查第三方库的启动日志。有些库默认往 stdout 打 banner 或警告，一样会污染协议流。
 
-### 3.4 启动
+**启动**
 
 ```bash
 uv run server.py
@@ -178,7 +180,6 @@ import sys
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
 
 async def main() -> None:
     if len(sys.argv) < 2:
@@ -206,7 +207,6 @@ async def main() -> None:
                 if block.type == "text":
                     print("add(2, 3) =", block.text)
 
-
 if __name__ == "__main__":
     asyncio.run(main())
 ```
@@ -215,7 +215,7 @@ if __name__ == "__main__":
 
 `stdio_client` 拉起子进程并返回读写流，`ClientSession` 在这对管道上发 JSON-RPC。两个 `async with` 退出时会关闭 session、结束子进程。
 
-### 4.2 预期输出
+**预期输出**
 
 ```text
 Connected to server with tools: ['add']
@@ -230,7 +230,7 @@ add(2, 3) = 5
 uv run client.py server.py
 ```
 
-### 4.3 客户端调用与协议方法
+**客户端调用与协议方法**
 
 | 客户端调用 | JSON-RPC 方法 | 作用 |
 | --- | --- | --- |
@@ -246,7 +246,7 @@ uv run client.py server.py
 
 Claude Desktop 是 MCP host（宿主）：它读取配置，拉起本地 server 子进程，把工具列表交给模型，并在调用前请求用户批准。
 
-### 5.1 配置文件路径
+**配置文件路径**
 
 | 系统 | 配置文件 |
 | --- | --- |
@@ -255,7 +255,7 @@ Claude Desktop 是 MCP host（宿主）：它读取配置，拉起本地 server 
 
 [2026-07-28 版连接指南](https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers)只列出 macOS 与 Windows 的路径；Linux 版 Claude Desktop 的配置位置以客户端文档为准。本篇以 macOS 与 Windows 为主。
 
-### 5.2 写入 mcpServers
+### 5.1 写入 mcpServers
 
 ```json
 {
@@ -299,7 +299,7 @@ GUI 应用的 PATH 往往比终端短，`command: "uv"` 可能找不到。用 `w
 
 配置文件语法错误、路径不存在、命令找不到，都会让 server 不出现在界面里。先确认 JSON 能解析，再确认路径是绝对路径。
 
-### 5.3 重启与日志
+**重启与日志**
 
 保存后完全退出 Claude Desktop，再重新打开。macOS 用 Cmd+Q，Windows 从托盘或菜单退出；只关窗口不一定会退出进程，配置可能不会重新加载。
 
@@ -313,7 +313,7 @@ tail -n 20 -f ~/Library/Logs/Claude/mcp*.log
 
 macOS 日志目录是 `~/Library/Logs/Claude`，Windows 是 `%APPDATA%\Claude\logs`。`mcp.log` 记录连接与启动失败，`mcp-server-demo.log` 记录该 server 的 stderr，Python traceback 通常在这里。
 
-### 5.4 安全提示
+**安全提示**
 
 - 配置里的 `command` 会以当前用户权限执行。只添加你愿意在终端里手动运行的 server。
 - 第三方 server 先读 README 与源码，确认它会访问哪些目录、网络地址与凭据。
@@ -326,7 +326,7 @@ macOS 日志目录是 `~/Library/Logs/Claude`，Windows 是 `%APPDATA%\Claude\lo
 
 Inspector 是官方提供的调试工具，包名 `@modelcontextprotocol/inspector`。它能在浏览器里列出 tools、resources、prompts，手工填参数调用，并查看 JSON-RPC 往返。要求 Node 22.19.0 以上。
 
-### 6.1 启动
+**启动**
 
 ```bash
 cd mcp-demo
@@ -335,7 +335,7 @@ npx @modelcontextprotocol/inspector uv run server.py
 
 命令会启动一个本地 web 服务，打印带本次会话 token 的 URL，并尝试打开浏览器。token 是本次会话的访问凭证，不要贴到公开地方。Inspector 会自己拉起 server，不需要另开终端先跑 `server.py`。
 
-### 6.2 调试顺序
+### 6.1 调试顺序
 
 1. 点 Connect，确认状态变成 connected。
 2. 打开 Tools，点 List Tools，应看到 `add`。
@@ -441,7 +441,7 @@ main().catch((error) => {
 });
 ```
 
-### 7.3 构建与接入
+**构建与接入**
 
 ```bash
 npm run build
@@ -454,37 +454,7 @@ TypeScript 的 stdout 纪律与 Python 相同：`console.log()` 写 stdout，会
 
 ## 八、2026-07-28 代写法差异
 
-::: warning 2026-07-28 代 SDK 换了入口
-2026-07-28 版文档对应的 SDK 与本文代码不兼容：
-
-- Python SDK 要求 2.0.0 以上，服务端类从 `FastMCP` 换成 `MCPServer`，导入路径是 `mcp.server`。
-- TypeScript 拆成 `@modelcontextprotocol/server` 与 `@modelcontextprotocol/client`，stdio 入口改成 `serveStdio(createServer)`，`inputSchema` 用 `z.object({...})`。
-- 协议层移除了 `initialize` 握手，改用 `server/discover` 与每请求 `_meta`；`ping` 也在这个版本中删除。
-
-`serveStdio` 会同时协商两代协议；手写 `server.connect(new StdioServerTransport())` 的 server 只服务 2025 代客户端。
-:::
-
-对应的 Python 入口变成：
-
-```python
-from mcp.server import MCPServer
-
-mcp = MCPServer("demo")
-
-
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """Add two integers and return the sum."""
-    return a + b
-
-
-if __name__ == "__main__":
-    mcp.run(transport="stdio")
-```
-
-TypeScript 侧从 `@modelcontextprotocol/server` 导入 `McpServer`，从 `@modelcontextprotocol/server/stdio` 导入 `serveStdio`；工具注册的 `inputSchema` 改成 `z.object({ a: z.number(), b: z.number() })`。其余注册逻辑与第七节接近。
-
-升级前先确认三件事：依赖是否切到 2026 代包名与主版本；客户端是否支持 `server/discover`；Inspector 是否用 `--protocol-era modern`。三项都对齐，再改代码。
+2026-07-28 不再需要 `initialize` 握手与 `ping`，每个请求在 `_meta` 里带 `protocolVersion` 与 `clientCapabilities`；需要选版时先调 `server/discover`。SDK 较新时按这一代写，旧 SDK 仍按前文的握手模型运行。完整差异见[版本演进](/mcp/versions)。
 
 ## 九、小结
 
@@ -494,4 +464,4 @@ TypeScript 侧从 `@modelcontextprotocol/server` 导入 `McpServer`，从 `@mode
 - 客户端的 `initialize`、`tools/list`、`tools/call` 是验证 server 的最短路径，`add(2, 3) = 5` 说明链路通了。
 - Claude Desktop 配置使用绝对路径，改完完全退出重启；连不上先看 `mcp.log` 与 `mcp-server-*.log`。
 - Inspector 用 `npx @modelcontextprotocol/inspector` 启动，能手工调用工具、读取资源、查看报文。
-- 2026-07-28 代换了包名、服务端类与生命周期；升级时按对应版本文档改入口，并确认客户端与 Inspector 的 protocol era。
+- 2026-07-28 换了包名、服务端入口与生命周期，升级步骤见[版本演进](/mcp/versions)。

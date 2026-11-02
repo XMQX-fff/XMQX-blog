@@ -5,7 +5,7 @@
 扩展机制把边界推到了哪里。本篇数字都带日期和口径，先看日期，再看统计的是
 “server 条目”“活跃 server”还是“SDK 下载量”，三者不能直接相加。
 
-## 一、生态的三层结构：协议规范 / SDK / 服务器与客户端产品
+## 一、生态的三层结构
 
 MCP 生态可以分成三层。三层的发布节奏、责任主体和失效方式都不一样。
 
@@ -108,7 +108,7 @@ TypeScript 写的用 `npx -y @modelcontextprotocol/server-memory`，Python 写�
 OAuth 流程没跟上新规范、工具描述里可能还写着旧方法名。拿它做协议学习可以，直接
 部署到生产不合适。
 
-### 3.2 官方集成与社区实现
+**官方集成与社区实现**
 
 | 类别 | 维护者 | 官方描述 | 选型时看什么 |
 | --- | --- | --- | --- |
@@ -121,7 +121,7 @@ OAuth 流程没跟上新规范、工具描述里可能还写着旧方法名。�
 有没有自维护 server，再看社区实现的提交记录、release 和 issue 响应；都不合适再
 基于 SDK 自建，把工具面收窄到真正需要的范围。
 
-### 3.3 两代协议并存的现实
+**两代协议并存的现实**
 
 归档服务器和大量社区 server 停留在 2025-11-25 或更早，依赖 `initialize` 握手、
 `ping`、`logging/setLevel`。2026-07-28 移除了 `initialize` 和 `ping`，改用每请求
@@ -130,7 +130,7 @@ OAuth 流程没跟上新规范、工具描述里可能还写着旧方法名。�
 
 ## 四、MCP Registry：元数据目录的定位与边界
 
-### 4.1 上线时间与当前状态
+**上线时间与当前状态**
 
 官方 Registry 于 **2025-09-08** 以 preview 形式上线，地址是
 `https://registry.modelcontextprotocol.io`。仓库 README 在 **2025-10-24** 记录了
@@ -139,7 +139,7 @@ API freeze（v0.1），同时继续为 v1 和 GA 收集反馈。
 截至本文写作，官方文档仍挂着 preview 提示，明确说 GA 前可能出现破坏性变更或
 数据重置。现在适合做实验和聚合，不适合当成有持久性承诺的基础设施。
 
-### 4.2 它存什么、不存什么
+**它存什么、不存什么**
 
 Registry 存**元数据**。代码和二进制仍托管在 npm、PyPI、Docker Hub 这类包仓库，
 Registry 只记录“这个 server 叫什么、包在哪、怎么启动、支持什么能力”。元数据里
@@ -147,7 +147,7 @@ Registry 只记录“这个 server 叫什么、包在哪、怎么启动、支持
 安全扫描、评分、分类留给下游聚合器，官方页面也不提供全库总数。元数据刻意保持
 “无观点”（unopinionated），预期由聚合器用 REST API 定期拉取，例如每小时一次。
 
-### 4.3 server.json 的结构
+### 4.1 server.json 的结构
 
 ```json
 {
@@ -172,7 +172,7 @@ Registry 只记录“这个 server 叫什么、包在哪、怎么启动、支持
 Registry 要求远程 server 在给定 URL 上公开可访问。SSE 传输已经弃用，只在兼容旧
 客户端时发布。
 
-### 4.4 命名空间与 DNS 验证
+### 4.2 命名空间与 DNS 验证
 
 | 认证方式 | 名称格式 | 例子 |
 | --- | --- | --- |
@@ -191,7 +191,7 @@ KMS 或 Azure Key Vault。TXT 记录生效后，用 `mcp-publisher login dns` �
 `https://example.com/.well-known/mcp-registry-auth`。命名空间只保证发布者身份与
 名称前缀一致，不保证代码没有漏洞。
 
-### 4.5 REST API
+### 4.3 REST API
 
 | 端点 | 用途 |
 | --- | --- |
@@ -208,7 +208,7 @@ curl "https://registry.modelcontextprotocol.io/v0.1/servers?updated_since=2025-1
 全库总数没有官方口径。路径参数里的 `serverName` 必须 URL 编码，例如
 `io.modelcontextprotocol%2Feverything`。
 
-### 4.6 私有 server 与常见误用
+**私有 server 与常见误用**
 
 Registry 服务公开可发现的 server。官方定义里，私有 server 指只对一小部分用户开放、
 部署在私有网络（如 `mcp.acme-corp.internal`）或只存在于私有包仓库的 server。这类
@@ -236,14 +236,14 @@ servers。两个数字接近，统计对象不同：一个强调 active，一个
 同一篇公告还提到 MCP 已被 ChatGPT、Cursor、Gemini、Microsoft Copilot、VS Code
 等产品采用。这类声明适合说明覆盖面，不适合拿来推算 server 数量。
 
-### 5.2 官方 Registry 不提供全库总数
+**官方 Registry 不提供全库总数**
 
 官方 Registry 页面不打印总数，REST API 的分页响应里也只有当前页的
 `metadata.count`。因此“Registry 里有 N 个 server”这种说法，除非注明是第三方按
 API 遍历计数，否则没有官方依据。这属于 Registry 的设计选择：它把策展、评分、统计
 交给下游，主要供聚合器消费，不直接面向终端 Host 应用。
 
-### 5.3 第三方追踪数字
+**第三方追踪数字**
 
 | 来源 | 日期 | 数字 | 口径 |
 | --- | --- | --- | --- |
@@ -317,7 +317,7 @@ Sentry 的远程 server 定位很窄：服务人类在环的编码 Agent，聚�
 发现类工具越少。`Bearer` 留给 MCP OAuth 访问令牌，`Sentry-Bearer` 用来透传上游
 Sentry token；把两种令牌混在一个头里，会让 token 生命周期和安全边界都变得模糊。
 
-### 6.5 四个样本的共同点
+**四个样本的共同点**
 
 四个样本都把主端点统一到 Streamable HTTP，SSE 仅作兼容；认证以 OAuth 为主，
 PAT / API token 作为回退；作用域用 URL 路径或请求头收窄到组织、项目、仓库；
@@ -378,7 +378,7 @@ Tier 1 只保证核心协议完整。选型时，新建 TypeScript / Python 服�
 企业 Java 栈要接受 Tier 2 的维护承诺；移动端 Swift / Kotlin 属于 Tier 3，重点看
 最近 release 和 issue 响应；依赖 Tasks / Apps 时还要单独查扩展支持矩阵。
 
-## 八、官方扩展（2026-07-28）：Tasks、Apps、Skills
+## 八、官方扩展
 
 ### 8.1 扩展机制本身
 
@@ -396,7 +396,7 @@ Tier 1 只保证核心协议完整。选型时，新建 TypeScript / Python 服�
 共存时，才启用新标识符，例如 `.../my-extension-v2`。这条规则见
 [扩展生命周期](https://modelcontextprotocol.io/extensions/overview.md#extension-lifecycle)。
 
-### 8.2 三个官方扩展
+**三个官方扩展**
 
 | 扩展 | 标识符 | 解决的问题 | 关键机制 |
 | --- | --- | --- | --- |
@@ -408,7 +408,7 @@ Tier 1 只保证核心协议完整。选型时，新建 TypeScript / Python 服�
 Enterprise-Managed Authorization（企业集中管控）。它们放在 `ext-auth` 仓库，
 和上面三个一样属于可选能力。
 
-### 8.3 协商方式
+### 8.2 协商方式
 
 扩展**默认关闭**，必须由开发方显式开启。客户端在每次请求的
 `_meta["io.modelcontextprotocol/clientCapabilities"]` 里声明：
@@ -434,7 +434,7 @@ Enterprise-Managed Authorization（企业集中管控）。它们放在 `ext-aut
 必需项时返回错误。官方建议扩展文档写清回退行为：带 UI 的工具在纯文本客户端上仍应
 返回有意义的文本内容。
 
-### 8.4 Tasks：把长任务从连接里解放出来
+### 8.3 Tasks：把长任务从连接里解放出来
 
 Tasks 解决的是“工具调用不总是立刻返回”。CI 流水线、批处理、人工审批可能要跑
 几分钟甚至更久，一直占着连接不现实。
@@ -451,7 +451,7 @@ JSON-RPC 错误；客户端可以随时 `tasks/cancel`，取消是协作式的�
 （SEP-2663），把阻塞式的 `tasks/result` 换成 `tasks/get` + `tasks/update`，移除
 `tasks/list`。Roadmap 说会继续推进 Tasks 最终回到核心。
 
-### 8.5 MCP Apps：对话内的交互界面
+**MCP Apps：对话内的交互界面**
 
 MCP Apps 让 server 返回可交互的 HTML，Host 在对话里用沙箱 iframe 渲染。核心组合
 是两个原语：工具描述里的 `_meta.ui.resourceUri` 指向一个 `ui://` 资源；该资源
@@ -464,7 +464,7 @@ MCP Apps 让 server 返回可交互的 HTML，Host 在对话里用沙箱 iframe 
 localStorage，也不能导航父页面。资源可以通过 `_meta.ui.csp` 声明允许加载的外部
 来源，通过 `permissions` 申请麦克风、摄像头等能力，Host 决定实际授予哪些权限。
 
-### 8.6 Skills over MCP：把工作流说明放在服务端
+**Skills over MCP：把工作流说明放在服务端**
 
 Skills 扩展让 server 通过 MCP 暴露 Agent Skills。一个 skill 是一个目录，里面有
 `SKILL.md` 和可选的支持文件，遵循 Agent Skills 规范。`skills/list` 返回 skill
@@ -476,7 +476,7 @@ frontmatter；摘要只证明内容与清单一致，不证明内容可信。ski
 处理，代码执行和 `allowed-tools` 这类权限需要用户逐项批准。SEP-2640 已经是 Final，
 SDK 和 Host 支持仍在推进。
 
-### 8.7 扩展与核心的边界
+**扩展与核心的边界**
 
 扩展**不参与协议一致性**，SDK 可以选择实现哪些扩展；扩展默认关闭，必须显式
 opt-in；扩展可以独立演进，破坏性变更沿用原标识符，只有新旧行为需要共存时才换新
@@ -486,25 +486,11 @@ opt-in；扩展可以独立演进，破坏性变更沿用原标识符，只有�
 
 ## 九、未来边界与方向
 
-### 9.1 2026-07-28 的无状态化
+**2026-07-28 的无状态化**
 
-| 变化 | 内容 |
-| --- | --- |
-| 移除会话 | 删除 Streamable HTTP 的 `Mcp-Session-Id`，列表端点不再随连接变化 |
-| 移除握手 | 删除 `initialize` / `notifications/initialized` |
-| 每请求元数据 | 每个请求在 `_meta` 里带协议版本和客户端能力 |
-| 新增发现 | 服务端必须实现 `server/discover` |
-| 订阅重构 | `subscriptions/listen` 取代 HTTP GET 和 `resources/subscribe` |
-| 移除杂项 | 删除 `ping`、`logging/setLevel`、`notifications/roots/list_changed` |
+无状态化移除了握手、会话与 `ping`，让 Server 可以按普通无状态服务水平扩展。完整差异见[版本演进](/mcp/versions)。
 
-无状态化的直接后果：连接不再等于会话。stdio 进程可以交错处理不相关的请求，远程
-server 可以像普通 HTTP 服务一样水平扩展。需要跨请求保存的状态，必须由服务端签发
-显式句柄，客户端在每次请求里带上。
-
-`server/discover` 是可选的客户端调用，但服务端必须实现。客户端可以在第一个业务
-请求前调用它，一次拿到版本、能力和身份；在 stdio 上，它还承担向后兼容探测。
-
-### 9.2 弃用清单与移除窗口
+### 9.1 弃用清单与移除窗口
 
 | 特性 | 弃用 SEP | 弃用版本 | 迁移路径 | 最早移除 |
 | --- | --- | --- | --- | --- |
@@ -519,7 +505,7 @@ server 可以像普通 HTTP 服务一样水平扩展。需要跨请求保存的�
 生命周期政策规定弃用窗口至少 12 个月；只有存在已公开的安全风险且没有就地缓解手段
 时，才能缩短到不少于 90 天。新代码不要采用 Deprecated 特性，存量代码在窗口前迁移。
 
-### 9.3 Roadmap 上的五个方向
+### 9.2 Roadmap 上的五个方向
 
 官方 Roadmap 最后更新于 **2026-08-22**，列出未来 6 到 12 个月的优先区：
 
@@ -534,7 +520,7 @@ server 可以像普通 HTTP 服务一样水平扩展。需要跨请求保存的�
 Roadmap 明确说这是“当前想法，随时可能调整”。优先级会变，未列出的工作也可能进入
 发布。写架构方案时，不要把 Roadmap 条目当成已交付能力。
 
-### 9.4 治理：AAIF、SEP 与特性生命周期
+### 9.3 治理：AAIF、SEP 与特性生命周期
 
 2025-12-09，Anthropic 把 MCP 捐给 **Agentic AI Foundation（AAIF）**。AAIF 是
 Linux Foundation 下的定向基金，由 Anthropic、Block、OpenAI 共同发起，Google、
@@ -551,7 +537,7 @@ Microsoft、AWS、Cloudflare、Bloomberg 提供支持。MCP 与 Block 的 goose�
 弃用登记表成为“哪些东西要退场、最晚什么时候”的权威入口。SDK 侧由 SDK 工作组管
 Tier 评定、一致性测试和升降级；扩展侧由各扩展仓库的维护者管理。
 
-### 9.5 哪些事不在 MCP 范围内
+### 9.4 哪些事不在 MCP 范围内
 
 这部分属于边界分析，依据是 MCP 与 A2A 各自的官方定位。MCP 管的是“模型/Agent
 如何连接工具、数据和外部资源”；A2A 管的是“Agent 与 Agent 之间如何协作”。

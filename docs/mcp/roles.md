@@ -2,6 +2,12 @@
 
 MCP 的架构只有三个角色：Host、Client、Server。三者关系看似简单，实际写代码时最容易混淆：Host 是用户直接操作的 AI 应用，Client 是 Host 内部为每个 Server 创建的协议连接器，Server 是暴露工具、资源与提示词的程序。把这三层分清，才能判断自己该写哪一部分、状态放在哪里、安全边界画在何处。协议定位见[什么是 MCP](/mcp/what-is-mcp)，两套协议的边界见[MCP 与 A2A](/mcp/vs-a2a)。
 
+::: tip 本篇要点
+- Host 是用户操作的 AI 应用本体。
+- Client 由 Host 创建，一条连接对应一个 Server。
+- Server 提供 tools、resources、prompts，可以是本地进程或远程服务。
+:::
+
 ## 一、三个角色为什么容易混淆
 
 先看三个常见说法：
@@ -79,7 +85,7 @@ Server 的职责聚焦在一个领域，通过 resources、tools、prompts 三�
 
 ## 三、连接关系：1:N 与 1:1
 
-### 3.1 每个 Host 可以创建多个 Client
+**每个 Host 可以创建多个 Client**
 
 官方架构文档开篇就说明：每个 Host 可以运行多个 Client 实例。
 
@@ -87,7 +93,7 @@ Host 的连接数等于它配置的 Server 数。一个 Host 可以同时连本�
 
 每个 Client 有自己的会话、能力协商结果与通知订阅。一个 Server 的变化不会自动出现在另一个 Client 的会话里。
 
-### 3.2 每个 Client 与一个 Server 建立 1:1 会话
+### 3.1 每个 Client 与一个 Server 建立 1:1 会话
 
 官方定义写得很明确：
 
@@ -104,7 +110,7 @@ Host 的连接数等于它配置的 Server 数。一个 Host 可以同时连本�
 
 本地 stdio Server 通常只服务一个 Client，因为 Host 为它启动一个子进程；远程 Streamable HTTP Server 通常服务多个 Client。
 
-### 3.3 拓扑图
+### 3.2 拓扑图
 
 ```mermaid
 flowchart TB
@@ -131,13 +137,13 @@ flowchart TB
 
 官方架构文档给 Host 列了六项职责。逐项拆开，能看出 Host 为什么是安全与编排的中心。
 
-### 4.1 创建与管理 Client，控制连接权限与生命周期
+**创建与管理 Client，控制连接权限与生命周期**
 
 Host 决定启动哪些 Server、何时建立连接、何时关闭。stdio 场景下，Host 往往负责拉起子进程；远程场景下，Host 负责保存端点与凭据，按配置建立连接。
 
 生命周期包括启动、初始化、运行、关闭与异常重启。Client 自身通常只负责一条连接，跨连接的策略由 Host 决定。
 
-### 4.2 执行安全策略与用户授权
+**执行安全策略与用户授权**
 
 Host 是用户授权的落点。工具调用前是否弹确认框、资源是否允许读取、某个 Server 能否访问网络或文件系统，这些策略由 Host 执行。
 
@@ -145,7 +151,7 @@ Host 是用户授权的落点。工具调用前是否弹确认框、资源是否
 
 Host 还负责 OAuth 流程中的用户交互与令牌管理。远程 Server 的访问令牌通常由 Host 的凭据存储管理，Client 在请求中携带。
 
-### 4.3 集成 LLM，协调 sampling
+**集成 LLM，协调 sampling**
 
 Host 持有模型访问能力。它把 Server 暴露的工具定义整理成模型可用的工具列表，接收模型的调用意图，再路由给对应 Client。
 
@@ -153,7 +159,7 @@ Sampling 是反向链路：Server 需要 LLM 补全时，向 Client 发 `samplin
 
 2026-07-28 版把 Sampling 列入弃用，新的实现建议直接集成 LLM 提供方 API。阅读旧 Server 时仍会遇到这条链路。
 
-### 4.4 跨 Client 聚合上下文
+### 4.1 跨 Client 聚合上下文
 
 每个 Server 只看到自己需要的信息。Host 负责把多个 Client 的结果汇总成模型上下文：文件 Server 的内容、数据库 Server 的查询结果、搜索 Server 的摘要，都在 Host 侧合并。
 
@@ -170,7 +176,7 @@ Sampling 是反向链路：Server 需要 LLM 补全时，向 Client 发 `samplin
 
 ## 五、Client 的职责
 
-### 5.1 每个 Server 一个有状态会话
+**每个 Server 一个有状态会话**
 
 官方定义：Client 为每个 Server 建立一个有状态会话（stateful session）。2025-11-25 版里，Client 与 Server 通过 `initialize` 建立会话，协商协议版本与能力；会话期间双方按协商结果通信。
 
@@ -178,7 +184,7 @@ Sampling 是反向链路：Server 需要 LLM 补全时，向 Client 发 `samplin
 
 2026-07-28 版移除了协议级会话，Client 不再依赖 `initialize` 握手；每个请求在 `_meta` 中自带版本与能力。这里的「有状态」只适用于 2025-11-25 一代。
 
-### 5.2 能力协商
+### 5.1 能力协商
 
 Client 在 `initialize` 请求中发送 `protocolVersion`、`capabilities`、`clientInfo`；Server 返回自己支持的 `protocolVersion`、`capabilities`、`serverInfo`。双方只能使用协商成功的能力。
 
@@ -227,7 +233,7 @@ Client 在 `initialize` 请求中发送 `protocolVersion`、`capabilities`、`cl
 
 能力协商把可选功能变成会话内可验证的契约，避免双方对支持范围做假设。
 
-### 5.3 双向路由、订阅与通知
+**双向路由、订阅与通知**
 
 Client 的职责超出 HTTP 封装范围。它要处理两个方向的消息：
 
@@ -238,7 +244,7 @@ Client 负责把 Server 的请求转给 Host 的对应处理逻辑，把 Host �
 
 在 2025-11-25 中，资源订阅用 `resources/subscribe`；2026-07-28 改成 `subscriptions/listen` 长连接流。
 
-### 5.4 安全边界
+### 5.2 安全边界
 
 官方定义：Client 维护 Server 之间的安全边界。
 
@@ -256,7 +262,7 @@ Client 自身还要校验消息来源、处理超时与取消、避免把凭据�
 
 ## 六、Server 的职责
 
-### 6.1 暴露三原语
+**暴露三原语**
 
 Server 通过 resources、tools、prompts 暴露能力。三者的控制方不同：
 
@@ -268,19 +274,19 @@ Server 通过 resources、tools、prompts 暴露能力。三者的控制方不�
 
 一个 Server 可以只暴露一种原语，也可以同时暴露多种。能力必须在 `initialize` 响应中声明。
 
-### 6.2 独立运行与聚焦职责
+**独立运行与聚焦职责**
 
 官方定义：Server 独立运行，职责聚焦。
 
 一个 Server 聚焦一个领域：文件系统、数据库、GitHub、Sentry、浏览器。聚焦带来可组合性：Host 可以同时连多个 Server，把不同领域的能力拼成一个工作流。Server 之间不需要互相知道对方存在。
 
-### 6.3 可以请求 sampling
+**可以请求 sampling**
 
 Server 可以通过 Client 请求 LLM 补全，这样 Server 不需要内置模型 SDK，也不需要持有模型凭据。
 
 这条链路适合「Server 需要模型判断，但模型访问权在 Host」的场景。2026-07-28 版弃用 Sampling，新实现应直接调用 LLM 提供方 API；存量的 2025-11-25 Server 仍可能使用 `sampling/createMessage`。
 
-### 6.4 本地进程或远程服务
+**本地进程或远程服务**
 
 官方定义明确：Server 可以是本地进程，也可以是远程服务。Server 的本质是提供上下文的程序，运行位置不改变角色。
 
@@ -288,19 +294,19 @@ Server 可以通过 Client 请求 LLM 补全，这样 Server 不需要内置模�
 
 ## 七、本地部署与远程部署
 
-### 7.1 本地 stdio：通常一个 Client 一个进程
+**本地 stdio：通常一个 Client 一个进程**
 
 本地 stdio Server 由 Host 作为子进程启动，通过标准输入输出交换 JSON-RPC 消息。它通常只服务一个 Client，因为进程实例与连接一一对应。
 
 优点是没有网络开销，凭据可以从环境变量读取，适合访问本机文件与开发工具。代价是 Server 的生命周期绑在 Host 上；进程崩溃、编码问题、stderr 日志处理都需要 Host 或 SDK 处理。
 
-### 7.2 远程 Streamable HTTP：一个 Server 服务多个 Client
+**远程 Streamable HTTP：一个 Server 服务多个 Client**
 
 远程 Server 通过 HTTP 暴露端点，Client 用 POST 发送消息，需要流式响应时使用 SSE。一个远程 Server 通常同时服务多个 Client。
 
 远程部署要处理鉴权、租户隔离、限流、可观测性与会话管理。2025-11-25 版用 `Mcp-Session-Id` 维持会话；2026-07-28 版移除会话头，按无状态请求处理。
 
-### 7.3 两个具体例子
+### 7.1 两个具体例子
 
 | 场景 | 部署 | 角色关系 |
 | --- | --- | --- |
@@ -381,7 +387,7 @@ sequenceDiagram
 
 2026-07-28 版把这类 Server 发起的请求改成 Multi Round-Trip Requests：Server 在响应里返回 `InputRequiredResult`，Client 收集输入后重试原请求。Sampling 本身已弃用。
 
-### 8.3 状态放在哪里
+**状态放在哪里**
 
 | 状态 | 存放位置 | 说明 |
 | --- | --- | --- |
@@ -394,13 +400,13 @@ sequenceDiagram
 
 ## 九、常见误解澄清
 
-### 9.1 Client 不等于用户
+**Client 不等于用户**
 
 用户面对的是 Host。Client 是 Host 内部对象，用户通常看不到它。一个 Host 可能同时创建多个 Client，用户只感知到一个应用界面。
 
 把 Client 当成用户，会导致在 Client 层做本应属于 Host 的授权与 UI 决策。
 
-### 9.2 Server 不必须远程
+**Server 不必须远程**
 
 官方架构文档写得很清楚：
 
@@ -409,13 +415,13 @@ sequenceDiagram
 
 本地 stdio Server 与远程 Streamable HTTP Server 都是 Server。判断角色看它是否提供上下文与能力，不看它跑在本机还是云端。
 
-### 9.3 Host 通常就是 AI 应用本体
+**Host 通常就是 AI 应用本体**
 
 官方文档把 Host 描述为 AI application，例如 Claude Code、Claude Desktop。用户安装、配置、使用的就是 Host。
 
 在 IDE 里，VS Code 是 Host；在聊天产品里，聊天应用是 Host；在自研 Agent 平台里，平台进程是 Host。
 
-### 9.4 误解对照表
+**误解对照表**
 
 | 误解 | 实际 |
 | --- | --- |

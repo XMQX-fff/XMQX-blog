@@ -4,6 +4,12 @@ Prompts 是 MCP 中由用户显式选择的提示词模板：server 提供带参
 
 三原语里，prompts 的控制权在用户手里。模型不会自动展开模板，宿主应用也不会擅自套用；只有用户明确选择，`prompts/get` 才会发生。这条边界决定了 prompts 的典型形态：审查清单、写作模板、故障排查步骤、代码迁移指令。
 
+::: tip 本篇要点
+- Prompts 由用户显式触发，常落成斜杠命令或菜单。
+- server 注册模板，client 用 `prompts/get` 展开成消息。
+- 模板参数可带补全，适合固定流程与审查清单。
+:::
+
 ## 一、定位：user-controlled
 
 规范把 prompts 定义为 **user-controlled**：server 把提示词模板暴露给 client，目的是让用户能够显式选择使用。规范给出的典型入口是用户界面里的命令，例如斜杠命令（slash command）。
@@ -424,23 +430,7 @@ prompts 的错误走标准 JSON-RPC error，没有 tools 那种 `isError` 结果
 
 ## 十一、2026-07-28 的变化
 
-::: warning 版本差异
-2026-07-28 要求结果带 `resultType`，给 `prompts/list` 增加缓存字段，并把列表变更通知迁到 `subscriptions/listen`。主体报文仍是 `prompts/list` 与 `prompts/get`。这一版同时移除了 initialize 握手，能力声明改由 `server/discover` 的 `DiscoverResult` 承载。
-:::
-
-主要变化：
-
-| 变化 | 内容 |
-| --- | --- |
-| `resultType` | 所有结果必须带 `resultType`，普通结果取 `"complete"`；旧 server 缺省时 client 按 `"complete"` 处理 |
-| 列表缓存 | `prompts/list` 增加必填的 `ttlMs` 与 `cacheScope`，语义与 tools、resources 的列表缓存一致 |
-| 变更通知 | 客户端在 `subscriptions/listen` 里打开 `promptsListChanged`，从订阅流接收 `notifications/prompts/list_changed` |
-| 多轮往返 | `prompts/get` 可以返回 `InputRequiredResult`，要求补充输入后重试原请求 |
-| 列表稳定性 | 模板集合不能随连接变化，可以随请求授权变化 |
-
-`ttlMs` 是毫秒级新鲜度提示，`cacheScope` 取 `"public"` 或 `"private"`。两者与 `listChanged` 互补：缓存减少重复拉取，通知负责失效。2026-07-28 的订阅流细节见 [Resources 篇](/mcp/resources) 第十四节。
-
-多轮往返值得单独留意。模板参数不够、需要用户补充授权或选择时，server 可以返回 `resultType: "input_required"`，client 收集输入后带 `inputResponses` 重试。这样 prompts 也能处理交互式中断，不必在第一次请求里塞满所有参数。
+2026-07-28 把结果统一到 `resultType`，`prompts/get` 需要补充输入时返回 `"input_required"`，由客户端补齐后重试原请求；`promptsListChanged` 通知改由 `subscriptions/listen` 订阅。完整说明见[版本演进](/mcp/versions)。
 
 ## 十二、小结
 
@@ -453,6 +443,6 @@ prompts 的错误走标准 JSON-RPC error，没有 tools 那种 `isError` 结果
 - 参数补全走 `completion/complete` 的 `ref/prompt`，最多返回 100 条，属于交互辅助。
 - 错误用标准 JSON-RPC error：模板名无效或缺少必填参数返回 `-32602`，内部错误返回 `-32603`。
 - 设计上控制参数数量、明确消息角色、对用户输入做分隔与长度限制，能显著降低维护成本和注入风险。
-- 2026-07-28 增加 `resultType`、列表缓存字段，并把变更通知迁到 `subscriptions/listen`。
+- 2026-07-28 的变化（`resultType`、列表缓存、订阅迁移）见[版本演进](/mcp/versions)。
 
 三篇看完，应该能判断一个需求该落到哪种原语：需要模型动手就选 [Tools](/mcp/tools)，需要给模型看资料就选 [Resources](/mcp/resources)，需要用户一键触发固定流程就选 Prompts。把这些方法放回连接的完整生命周期里看，报文才有上下文。

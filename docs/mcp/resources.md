@@ -4,6 +4,12 @@ Resources 是 MCP 中由宿主应用决定如何使用的只读上下文，用 U
 
 这篇按“怎么选、怎么用、怎么实现”的顺序展开。三原语的控制权对照先看[Tools 篇](/mcp/tools)第一节，这里只保留结论：tools 由模型决定调用，resources 由宿主应用决定读取，prompts 由用户显式选择。
 
+::: tip 本篇要点
+- Resources 由宿主应用决定何时读取，模型不能主动调用。
+- 资源用 URI 标识，支持静态列表、模板和变更订阅。
+- 内容是文本或 base64 blob，适合文件、文档、数据库 schema。
+:::
+
 ## 一、定位：application-driven
 
 规范把 resources 定义为 **application-driven**：宿主应用根据自己的需要，决定如何把资源纳入上下文。规范列出的典型做法有三类：
@@ -492,48 +498,7 @@ client 可以用这些字段做三件事：按受众过滤、按优先级决定�
 
 ## 十四、2026-07-28 的变化
 
-::: warning 订阅接口换了
-2026-07-28 用 `subscriptions/listen` 统一承载变更通知，`resources/subscribe` 与 `resources/unsubscribe` 不再是核心方法。资源内容变化的通知仍叫 `notifications/resources/updated`，但只在订阅流里推送。这一版同时移除了 initialize 握手，能力声明改由 `server/discover` 的 `DiscoverResult` 承载。
-:::
-
-新版订阅请求把要监听的 URI 放进 `resourceSubscriptions`：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 7,
-  "method": "subscriptions/listen",
-  "params": {
-    "_meta": {
-      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-      "io.modelcontextprotocol/clientInfo": {
-        "name": "ExampleClient",
-        "version": "1.0.0"
-      },
-      "io.modelcontextprotocol/clientCapabilities": {}
-    },
-    "notifications": {
-      "resourcesListChanged": true,
-      "resourceSubscriptions": ["file:///project/config.json"]
-    }
-  }
-}
-```
-
-server 先回 `notifications/subscriptions/acknowledged`，确认实际接受的过滤项；后续每条通知都带 `io.modelcontextprotocol/subscriptionId`，用于区分多条并发订阅。`listChanged` 也走同一条流，用 `resourcesListChanged` 打开。能力位 `subscribe` 仍然保留，含义变为是否支持 `resourceSubscriptions` 过滤项。
-
-其余变化：
-
-| 变化 | 内容 |
-| --- | --- |
-| `resultType` | 所有结果必须带 `resultType`，普通结果取 `"complete"`；旧 server 缺省时 client 按 `"complete"` 处理 |
-| 资源不存在 | 错误码从 `-32002` 改为 `-32602`，client 仍应兼容 `-32002` |
-| 列表缓存 | `resources/list`、`resources/templates/list`、`resources/read` 增加 `ttlMs` 与 `cacheScope` |
-| 多内容读取 | 明确一次 `resources/read` 可以返回多个内容项，例如读取目录 |
-| 直接抓取 | `https://` 资源允许 client 绕过 server 直接获取 |
-| 多轮往返 | `resources/read` 可以返回 `InputRequiredResult`，要求补充输入后重试 |
-
-`ttlMs` 与 `cacheScope` 的语义和 tools 列表一致：前者是毫秒级新鲜度提示，后者取 `"public"` 或 `"private"`，控制共享缓存能否跨授权上下文复用。它们不替代 `listChanged`，一个管短期缓存，一个管失效通知。
+2026-07-28 移除了 `resources/subscribe`/`resources/unsubscribe`，资源变更改由 `subscriptions/listen` 的 `resourceSubscriptions` 声明；资源不存在错误码从 `-32002` 改为 `-32602`；`structuredContent` 与 `outputSchema` 放宽为任意 JSON Schema 2020-12。完整说明见[版本演进](/mcp/versions)。
 
 ## 十五、小结
 
@@ -544,7 +509,6 @@ server 先回 `notifications/subscriptions/acknowledged`，确认实际接受的
 - `resources/read` 返回 `contents[]`，文本走 `text`，二进制走 base64 的 `blob`。
 - 单资源变化要先订阅才会收到 `notifications/resources/updated`；列表变化走 `notifications/resources/list_changed`。
 - 嵌入资源携带内容，`resource_link` 只带引用；后者不保证出现在 `resources/list` 里。
-- 2025-11-25 的资源不存在错误码是 `-32002`，2026-07-28 改为 `-32602` 并保留向后兼容。
-- 2026-07-28 用 `subscriptions/listen` 取代单资源订阅方法，并给列表与读取结果加上缓存字段。
+- 2026-07-28 的订阅、错误码与缓存字段变化见[版本演进](/mcp/versions)。
 
 资源解决的是“给模型看什么”，下一节 [Prompts](/mcp/prompts) 解决“用户如何一键发起一套固定流程”。

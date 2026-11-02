@@ -4,6 +4,12 @@ Tools 是 MCP 中由模型决定何时调用的能力：server 把可执行的�
 
 它是三原语里使用频率最高的一项。Resources 解决上下文从哪来，[Prompts](/mcp/prompts) 解决工作流如何被用户一键触发，Tools 解决模型能做什么。三者的控制权与副作用边界，先在这里划清，后面两篇会反复引用这张表。
 
+::: tip 本篇要点
+- Tools 由模型决定调用，client 负责执行、确认与权限判断。
+- server 用 `tools/list` 公布 schema，client 用 `tools/call` 调用。
+- 协议错误走 JSON-RPC `error`，工具执行失败走 `result.isError`。
+:::
+
 ## 一、三原语的分工
 
 | 维度 | Tools | Resources | Prompts |
@@ -89,34 +95,6 @@ client 通过 `tools/list` 获取工具清单。这个操作支持分页，请�
             }
           },
           "required": ["location"]
-        },
-        "outputSchema": {
-          "type": "object",
-          "properties": {
-            "temperature": { "type": "number" },
-            "conditions": { "type": "string" }
-          },
-          "required": ["temperature", "conditions"]
-        },
-        "annotations": {
-          "title": "Weather",
-          "readOnlyHint": true,
-          "destructiveHint": false,
-          "idempotentHint": true,
-          "openWorldHint": true
-        },
-        "execution": {
-          "taskSupport": "optional"
-        },
-        "icons": [
-          {
-            "src": "https://example.com/weather-icon.png",
-            "mimeType": "image/png",
-            "sizes": ["48x48"]
-          }
-        ],
-        "_meta": {
-          "com.example/owner": "platform-team"
         }
       }
     ],
@@ -124,6 +102,8 @@ client 通过 `tools/list` 获取工具清单。这个操作支持分页，请�
   }
 }
 ```
+
+为节省篇幅，`outputSchema`、`annotations`、`execution`、`icons`、`_meta` 已从示例中省略，字段含义见下表。
 
 工具定义的主要字段：
 
@@ -306,7 +286,7 @@ client 通过 `tools/list` 获取工具清单。这个操作支持分页，请�
 
 `content` 里的文本是同一份 JSON 的序列化结果，这样做是为了向后兼容：只认识 `content` 的旧 client 仍能拿到完整数据，支持结构化输出的新 client 可以直接读 `structuredContent`，不必再解析字符串。
 
-2025-11-25 版的 schema 把 `structuredContent` 定义为 JSON 对象，`outputSchema` 的根节点也限制为 object。2026-07-28 版放宽为任意 JSON 值，详见第十节。
+2025-11-25 版的 schema 把 `structuredContent` 定义为 JSON 对象，`outputSchema` 的根节点也限制为 object。2026-07-28 版放宽为任意 JSON 值，详见[版本演进](/mcp/versions)。
 
 还有一点容易混淆：`structuredContent` 是 server 产出的结果数据，与 LLM 领域的“结构化输出”（用 schema 约束模型生成）是两回事。前者描述工具返回什么，后者约束模型怎么生成。
 
@@ -411,71 +391,7 @@ server 侧规范写的是 MUST：
 
 ## 十、2026-07-28 的变化
 
-2025-11-25 是当前生态里最常见的一代，2026-07-28 对 tools 做了几处调整。写新实现或升级 SDK 时，需要知道这些差异。
-
-::: warning 版本差异
-2026-07-28 要求所有结果带 `resultType`；把 `inputSchema`、`outputSchema` 放宽到 JSON Schema 2020-12 的更多关键字；`tools/list` 增加 `ttlMs` 与 `cacheScope`；工具列表变更通知改由 `subscriptions/listen` 订阅。这一版同时移除了 initialize 握手，能力声明改由 `server/discover` 的 `DiscoverResult` 承载。下面逐项说明。
-:::
-
-### 10.1 resultType
-
-每个结果都要带 `resultType`。普通结果取 `"complete"`，需要多轮往返时取 `"input_required"`：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "result": {
-    "resultType": "complete",
-    "content": [
-      {
-        "type": "text",
-        "text": "ok"
-      }
-    ],
-    "isError": false
-  }
-}
-```
-
-client 收到旧版本 server 的结果、发现没有 `resultType` 时，必须按 `"complete"` 处理。这个兼容规则让新 client 能同时接新旧 server。
-
-### 10.2 schema 放宽
-
-SEP-2106 放宽了 schema 限制：
-
-- `inputSchema` 根节点仍必须是 `"type": "object"`，但除此之外可以使用任意 JSON Schema 2020-12 关键字，包括 `oneOf`、`anyOf`、`allOf`、`not`、`if`/`then`/`else`、`$ref`、`$defs`、`$anchor`；
-- `outputSchema` 可以是任意合法的 JSON Schema 2020-12，不再限制根节点为 object；
-- `structuredContent` 可以是任意 JSON 值，包括对象、数组、字符串、数字、布尔与 `null`。
-
-这组变化让工具能表达联合类型、条件约束和顶层数组输出，但也提高了 client 校验器的要求。2026-07-28 还补了 `$ref` 解析要求，client 在校验前要能正确解析引用。
-
-### 10.3 列表缓存
-
-`tools/list` 的结果新增两个必填字段（SEP-2549）：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "result": {
-    "resultType": "complete",
-    "tools": [],
-    "ttlMs": 300000,
-    "cacheScope": "public"
-  }
-}
-```
-
-`ttlMs` 是毫秒级的缓存新鲜度提示，语义接近 HTTP 的 `Cache-Control: max-age`；`cacheScope` 取 `"public"` 或 `"private"`，后者表示只能在同一个授权上下文内复用缓存。两者与 `listChanged` 通知互补：TTL 管短期复用，通知管失效。
-
-同版还要求 `tools/list` 的结果不能随连接变化，可以随请求的授权变化；server 应当按确定性顺序返回工具，方便 client 缓存，也提高模型侧 prompt cache 的命中率。
-
-### 10.4 订阅与任务
-
-2026-07-28 用 `subscriptions/listen` 统一承载变更通知。client 在请求里打开 `toolsListChanged`，工具变化时从这条长连接上收到 `notifications/tools/list_changed`。旧的“声明 listChanged 后直接推送”仍然描述语义，但传输路径换成了订阅流。
-
-任务增强执行（task-augmented execution）从核心协议移到 `io.modelcontextprotocol/tasks` 扩展，核心 `Tool` 里不再有 `execution` 字段。用到长任务工具的读者，需要单独看该扩展。
+2026-07-28 对 tools 做了四处调整：结果必须带 `resultType`、schema 放宽到更多 JSON Schema 关键字、`tools/list` 增加 `ttlMs` 与 `cacheScope`、列表变更通知改由 `subscriptions/listen` 订阅。完整说明见[版本演进](/mcp/versions)。
 
 ## 十一、设计一个好工具
 
@@ -541,6 +457,6 @@ annotations 要如实填写。把写操作标成只读，短期能减少确认�
 - `outputSchema` 约束 `structuredContent`，server 必须符合，client 应当校验；同时返回文本 JSON 是向后兼容的常规做法。
 - annotations 只是提示，来自不可信 server 时必须视为不可信；默认值偏保守。
 - 协议错误用 JSON-RPC `error`，工具执行错误用 `isError: true`，后者才适合交给模型自纠。
-- 2026-07-28 引入 `resultType`、列表缓存字段、更宽的 JSON Schema 支持，并把变更通知迁到 `subscriptions/listen`。
+- 2026-07-28 的变化（`resultType`、列表缓存、更宽的 schema、订阅迁移）见[版本演进](/mcp/versions)。
 
 下一篇讲 [Resources](/mcp/resources)：同样是把外部数据接进模型，控制权从模型转到宿主应用，读取方式也换成 URI。

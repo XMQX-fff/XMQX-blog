@@ -11,21 +11,21 @@ MCP Server，最后把「先读文件、再查库」的调用链跑通，并整�
 
 ## 一、把 MCP 接进 Agent 框架的三个位置
 
-### 1.1 Host 内嵌 client
+**Host 内嵌 client**
 
 最直接的做法是在 Agent 进程里创建一个 MCP client，由它启动子进程或连接远端
 Server。Host 自己负责 `tools/list`、`tools/call`、会话生命周期与结果转换。
 这种位置适合单机工具、桌面应用、脚本型 Agent，优点是链路短，调试时能看到
 每一帧 JSON-RPC；缺点是连接管理、重连、鉴权都要自己写。
 
-### 1.2 框架适配层
+**框架适配层**
 
 LangChain、AgentScope 这类框架提供适配层，把 MCP 工具定义转换成框架内部的
 Tool 对象，再交给模型绑定。Host 仍然持有连接，协议细节被包装掉了。
 适配层通常负责四件事：把 JSON Schema 转成工具参数模型、把 `tools/call` 的结果
 转成消息对象、处理工具名冲突与命名空间、把连接生命周期挂到上下文管理器上。
 
-### 1.3 自建工具网关
+### 1.1 自建工具网关
 
 当多个 Agent、多个团队共享同一批 Server 时，常见做法是加一层网关：Agent 只连
 网关，网关负责鉴权、审计、限流、按租户裁剪工具列表，再向后连接真实 Server。
@@ -45,7 +45,7 @@ flowchart LR
 | 框架适配层 | 框架上下文 | 已有 LangGraph / AgentScope 项目 | 受框架版本与 API 波动影响 |
 | 自建工具网关 | 网关进程 | 多 Agent、多租户、集中审计 | 多一层部署与运维 |
 
-## 二、LangChain / LangGraph：`langchain-mcp-adapters` 已停止主维护
+## 二、LangChain / LangGraph 接入
 
 ### 2.1 迁移状态与版本选择
 
@@ -173,7 +173,6 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
-
 async def main():
     client = MultiServerMCPClient(
         {
@@ -207,7 +206,6 @@ async def main():
         {"messages": [{"role": "user", "content": "读取 report.md，按里面的季度查已支付订单。"}]}
     )
     print(result["messages"][-1].content)
-
 
 if __name__ == "__main__":
     asyncio.run(main())
@@ -256,7 +254,7 @@ client = MCPClient(
 )
 ```
 
-### 4.2 stateful 与 stateless
+**stateful 与 stateless**
 
 | 模式 | 传输 | 生命周期 | 适合 |
 | --- | --- | --- | --- |
@@ -268,7 +266,7 @@ stateful clients must be connected before the toolkit is constructed。顺序反
 工具列表可能为空或调用直接失败。stateless 只支持 HTTP，stdio 进程本身有生命
 周期，官方因此没有提供 stateless stdio。
 
-### 4.3 工具命名空间与过滤
+### 4.2 工具命名空间与过滤
 
 AgentScope 把 MCP 工具统一命名为 `mcp__{server_name}__{tool_name}`，例如
 `mcp__analytics__query_orders` 与 `mcp__filesystem__read_text_file`。
@@ -288,14 +286,14 @@ client = MCPClient(
 
 ## 五、实战场景设计
 
-### 5.1 场景约束
+**场景约束**
 
 需求可以写成一句话：Agent 读取工作区里的一份经营摘要，提取季度编号，然后到
 业务库里查询该季度的已支付订单并汇总金额。数据源有两个：`/srv/agent/workspace/`
 下的 Markdown 由业务人员维护，变化频繁；`/srv/data/analytics.db` 是只读的
 业务库，表结构稳定，含订单与客户信息。
 
-### 5.2 为什么拆成两个 MCP Server
+**为什么拆成两个 MCP Server**
 
 | 维度 | 拆成两个 Server | 合成一个 Server |
 | --- | --- | --- |
@@ -307,7 +305,7 @@ client = MCPClient(
 权限边界是最关键的一条。文件 Server 天然带写入工具，数据库 Server 是只读的，
 放在同一个进程里，一次配置失误就可能让「只读分析」拿到写文件能力。
 
-### 5.3 部署拓扑
+**部署拓扑**
 
 ```mermaid
 flowchart LR
@@ -341,7 +339,7 @@ MCP 官方仓库提供 `@modelcontextprotocol/server-filesystem`，可以通过 
 `MCPConfig` 时保持上面的形状。运行要求是 Node.js 24 或更高版本，Windows 下
 需要 `cmd /c npx`，官方 README 给了对应写法。
 
-### 6.2 只授权必要目录
+**只授权必要目录**
 
 目录访问控制靠命令行参数，Server 只能触碰传入的目录，这条规则在 2025 与 2026 两代协议下都有效：
 
@@ -352,7 +350,7 @@ MCP 官方仓库提供 `@modelcontextprotocol/server-filesystem`，可以通过 
 
 2025 时代的客户端还可以通过 Roots 在运行时替换允许目录，但 Roots 在 2026-07-28 版已弃用，新项目直接用命令行参数。
 
-### 6.3 参考实现的边界
+**参考实现的边界**
 
 ::: warning
 官方 servers 仓库明确说明，这些 Server 属于 reference implementations，用于演示
@@ -366,13 +364,13 @@ filesystem Server 同时提供读工具与写工具，包括 `write_file`、`edi
 
 ## 七、数据库服务
 
-### 7.1 设计约束
+**设计约束**
 
 - 连接串使用 SQLite URI 的 `mode=ro`，从驱动层禁止写入；
 - 表名走白名单，绝不把模型给的字符串直接拼进 SQL；值一律参数化；
 - 行数上限在服务端强制，只暴露少量语义明确的查询工具，不提供任意 SQL 执行。
 
-### 7.2 完整代码
+### 7.1 完整代码
 
 ```python
 import os
@@ -386,13 +384,11 @@ ALLOWED_TABLES = {"orders", "customers", "products"}
 MAX_ROWS = 200
 mcp = FastMCP("analytics-readonly")
 
-
 def connect() -> sqlite3.Connection:
     # mode=ro 由 SQLite 驱动保证只读，即使 SQL 里出现写语句也会失败
     conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True, timeout=5.0)
     conn.row_factory = sqlite3.Row
     return conn
-
 
 @mcp.tool()
 def list_tables() -> list[str]:
@@ -400,7 +396,6 @@ def list_tables() -> list[str]:
     with closing(connect()) as conn:
         rows = conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
     return sorted(row["name"] for row in rows if row["name"] in ALLOWED_TABLES)
-
 
 @mcp.tool()
 def query_orders(status: str, quarter: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
@@ -420,7 +415,6 @@ def query_orders(status: str, quarter: str | None = None, limit: int = 50) -> li
         rows = conn.execute(sql, (status, quarter, quarter, limit)).fetchall()
     return [dict(row) for row in rows]
 
-
 if __name__ == "__main__":
     mcp.run(transport="stdio")
 ```
@@ -428,7 +422,7 @@ if __name__ == "__main__":
 代码里三处防线互相独立：`mode=ro` 挡住写操作，白名单挡住非授权表，
 `LIMIT ?` 挡住大结果集。任何一处失效，另外两处仍然生效。
 
-### 7.3 启动与连接
+**启动与连接**
 
 ```bash
 ANALYTICS_DB=/srv/data/analytics.db python /srv/agent/analytics_server.py
@@ -439,7 +433,7 @@ ANALYTICS_DB=/srv/data/analytics.db python /srv/agent/analytics_server.py
 
 ## 八、Agent 循环
 
-### 8.1 合并两个 Server 的工具
+**合并两个 Server 的工具**
 
 沿用 3.2 的连接配置创建 `client`，旧包把两个 Server 的工具合并成一个列表：
 
@@ -452,7 +446,7 @@ model_with_tools = init_chat_model("openai:gpt-4.1").bind_tools(tools)
 `tool_name_prefix=True` 自动加前缀；新包默认加 `{server}_{tool}`，
 AgentScope 固定使用 `mcp__{server}__{tool}`。
 
-### 8.2 「先读文件再查库」的调用链
+### 8.1 「先读文件再查库」的调用链
 
 用户只给一句自然语言，模型需要分两步：先读摘要拿季度，再查订单。
 
@@ -480,7 +474,7 @@ sequenceDiagram
 这条链成立的前提是文件内容里有结构化线索，数据库工具的参数能表达这个线索。
 工具描述写清楚「`quarter` 形如 `Q3-2026`」，模型才不容易传错。
 
-### 8.3 关键日志与预期输出
+### 8.2 关键日志与预期输出
 
 在 `graph.ainvoke` 返回后按消息类型打印，足以复盘整条链：
 
@@ -503,7 +497,7 @@ TOOL query_orders -> [{"id": 1042, "quarter": "Q3-2026", "status": "paid", "tota
 AI: Q3-2026 共有 3 笔已支付订单，合计 3560.00 元。
 ```
 
-### 8.4 human-in-the-loop
+**human-in-the-loop**
 
 规范对工具调用的要求是：涉及敏感操作时，客户端应当向用户确认，并保证用户有
 拒绝调用的能力。文件 Server 带写工具，数据库 Server 只读，前者的确认需求更高。
@@ -532,7 +526,7 @@ execute 负责调用。官方还给了几条配套建议：
 | 监听 `list_changed` | 收到 `notifications/tools/list_changed` 后重建索引 |
 | 按 Server 分组 | 让模型理解工具之间的来源关系 |
 
-### 9.2 工具名冲突
+**工具名冲突**
 
 三个层面的命名策略：
 
@@ -545,7 +539,7 @@ execute 负责调用。官方还给了几条配套建议：
 旧包默认不加前缀，两个 Server 都有 `search` 时会出现重名，接入前应显式检查
 工具名清单。
 
-### 9.3 超时与取消
+**超时与取消**
 
 规范的安全建议里明确要求客户端为工具调用实现超时。工程上分三层：单次调用
 超时，防止模型等待卡死的 Server；会话建立超时，防止 stdio 子进程启动失败后
@@ -554,7 +548,7 @@ execute 负责调用。官方还给了几条配套建议：
 超时后要取消底层请求并清理会话，否则连接会留在半开状态。取消语义以当前版本
 文档为准，stdio Server 还要注意子进程回收。
 
-### 9.4 处理 `isError`
+**处理 `isError`**
 
 MCP 把错误分成两类：**协议错误**指 JSON-RPC 层的错误，例如未知工具、请求结构
 不合法；**工具执行错误**指结果里的 `isError: true`，例如参数越界、业务校验失败。
@@ -567,7 +561,7 @@ MCP 把错误分成两类：**协议错误**指 JSON-RPC 层的错误，例如�
 提供开关。AgentScope 的结果转换以当前版本文档为准。统一原则是：执行错误进
 模型上下文，传输错误抛异常并中止本轮。
 
-### 9.5 多 Server 生命周期管理
+### 9.2 多 Server 生命周期管理
 
 | 形态 | 连接时机 | 关闭时机 | 风险 |
 | --- | --- | --- | --- |

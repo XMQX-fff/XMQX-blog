@@ -2,11 +2,17 @@
 
 一条 MCP 连接从建立到断开，要经过三个明确的阶段：初始化、运行、关闭。初始化阶段完成版本与能力协商（capability negotiation），运行阶段按协商结果交换请求、响应与通知，关闭阶段交给传输层收尾。把这三段拆开看，专栏里 tools、resources、prompts 各篇讲的机制都只是运行阶段的分支。
 
-本篇以 2025-11-25 版为主线。这一代协议用 `initialize` 请求建立会话，用 `notifications/initialized` 通知宣告就绪，用 `ping` 做心跳。2026-07-28 版把这些机制整体换成了无状态模型，差异集中在第八节。
+本篇以 2025-11-25 版为主线。这一代协议用 `initialize` 请求建立会话，用 `notifications/initialized` 通知宣告就绪，用 `ping` 做心跳。2026-07-28 版把这些机制整体换成了无状态模型，差异见[版本演进](/mcp/versions)。
+
+::: tip 本篇要点
+- 连接分初始化、运行、关闭三段。
+- 2025 版用 `initialize` 握手协商版本与能力，用 `ping` 做心跳。
+- 通知没有响应；错误分协议错误与工具执行错误两层。
+:::
 
 ## 一、三阶段总览
 
-### 1.1 三个阶段
+**三个阶段**
 
 规范把生命周期定义为三段，每一段有各自的边界：
 
@@ -20,7 +26,7 @@
 
 关闭阶段没有定义任何关闭报文。规范明确要求用底层传输来发出终止信号，stdio 与 HTTP 的做法在第六节展开。
 
-### 1.2 状态图
+### 1.1 状态图
 
 ```mermaid
 stateDiagram-v2
@@ -40,7 +46,7 @@ stateDiagram-v2
 - 版本或能力不匹配时，规范没有定义一条“协商失败”的专用报文。实现要么在 `initialize` 响应里选一个双方都能接受的版本，要么返回 JSON-RPC 错误，要么由客户端主动断开。
 
 ::: tip 版本口径
-本篇报文按 2025-11-25 版给出。2026-07-28 版删除了 `initialize`、`notifications/initialized` 与 `ping`，改用每请求 `_meta` 和 `server/discover`，详见第八节。
+本篇报文按 2025-11-25 版给出。2026-07-28 版删除了 `initialize`、`notifications/initialized` 与 `ping`，改用每请求 `_meta` 和 `server/discover`，详见[版本演进](/mcp/versions)。
 :::
 
 ## 二、initialize 握手
@@ -119,7 +125,7 @@ stateDiagram-v2
 
 `instructions` 是可选的自由文本，服务端可以用它告诉客户端或模型该如何使用自己。它属于提示性内容，协议没有规定格式。
 
-### 2.3 protocolVersion 协商规则
+**protocolVersion 协商规则**
 
 版本协商的规则很简短，责任划分也清楚：
 
@@ -134,7 +140,7 @@ stateDiagram-v2
 
 走 HTTP 时还有一条传输层要求：客户端 **MUST** 在所有后续请求上带 `MCP-Protocol-Version: <protocol-version>` 头。这个头的值就是握手协商出的版本号，服务端据此判断后续报文该按哪一版解析。
 
-### 2.4 能力表
+### 2.3 能力表
 
 能力协商决定会话期间哪些可选特性可用。规范列出的核心能力如下：
 
@@ -160,7 +166,7 @@ stateDiagram-v2
 
 2025-11-25 版里 `tasks` 仍标注为实验性，具体形状按请求类别分组；`elicitation` 则分为 `form` 与 `url` 两种模式。省略某个能力，等价于声明不支持它。
 
-### 2.5 初始化失败
+### 2.4 初始化失败
 
 初始化阶段的失败常见于三类原因：协议版本无法协商、必需能力缺失、初始化请求超时。规范给出的版本错误示例是 `-32602`：
 
@@ -180,7 +186,7 @@ stateDiagram-v2
 
 ## 三、notifications/initialized
 
-### 3.1 就绪通知
+**就绪通知**
 
 初始化成功后，客户端 **MUST** 发送一条通知：
 
@@ -193,7 +199,7 @@ stateDiagram-v2
 
 这条通知没有参数，也没有 `id`。服务端收到它，才认为客户端已经准备好接收常规流量。
 
-### 3.2 初始化前后的消息约束
+**初始化前后的消息约束**
 
 规范用两条 `SHOULD NOT` 划出了握手期间的静默窗口：
 
@@ -302,13 +308,13 @@ stateDiagram-v2
 
 无效的取消通知 **SHOULD** 被忽略，包括未知 ID、已完成请求、格式错误的通知。这条设计保留了通知“发完即走”的性质，也容忍异步通信里的乱序。
 
-### 4.4 通知的投递语义
+**通知的投递语义**
 
 通知没有 `id`，接收方 **MUST NOT** 回复，发送方无法从协议层确认对方是否收到或处理。关键状态要有兜底：任务状态靠 `tasks/get` 轮询，资源内容在收到 `notifications/resources/updated` 后仍要 `resources/read`。通知也可能丢失或迟到，取消按竞态处理，进度靠最大等待时间兜底，都不能让连接永久挂住。
 
 ## 五、心跳机制
 
-### 5.1 ping 报文
+**ping 报文**
 
 MCP 的心跳由 `ping` 请求实现，双方都可以发起。请求没有参数：
 
@@ -322,7 +328,7 @@ MCP 的心跳由 `ping` 请求实现，双方都可以发起。请求没有参�
 { "jsonrpc": "2.0", "id": "123", "result": {} }
 ```
 
-### 5.2 行为要求
+**行为要求**
 
 规范对 ping 的要求分布在收发两端：
 
@@ -333,19 +339,19 @@ MCP 的心跳由 `ping` 请求实现，双方都可以发起。请求没有参�
 - 过频的 ping **SHOULD** 避免，以减少网络开销。
 - 超时 **SHOULD** 被视为连接失败，多次失败 **MAY** 触发连接重置，失败 **SHOULD** 记入日志。
 
-### 5.3 心跳就是 ping
+**心跳就是 ping**
 
 **MCP 里的心跳就是 `ping`。规范没有单独的 keep-alive 方法。** 规范也没有定义 `keepalive`、`heartbeat` 之类的方法名；需要探活时发 `ping`，收到空 `result` 就说明对端仍在响应。
 
 HTTP 的 keep-alive 属于传输层的连接复用，与协议级 ping 是两件事。前者由 HTTP 栈管理，后者由 MCP 实现按业务需要发起。stdio 没有 HTTP 连接复用的概念，ping 是这一层定义的标准探活手段。
 
-### 5.4 2026-07-28 删除了 ping
+**2026-07-28 删除了 ping**
 
 2026-07-28 版的变更日志明确列出移除 `ping`。新版不再提供协议级心跳方法，连接是否可用交由传输层与实现自行判断。依赖 ping 做断线检测的代码，在升级到新版协议时需要把这部分逻辑移到传输层或应用层。
 
 ## 六、关闭与超时
 
-### 6.1 stdio 的关闭顺序
+**stdio 的关闭顺序**
 
 stdio 传输下，客户端 **SHOULD** 按固定顺序发起关闭：
 
@@ -357,11 +363,11 @@ stdio 传输下，客户端 **SHOULD** 按固定顺序发起关闭：
 
 服务端也 **MAY** 主动关闭：关闭自己到客户端的输出流并退出。
 
-### 6.2 HTTP 的关闭
+**HTTP 的关闭**
 
 HTTP 传输下，关闭通过关闭关联的 HTTP 连接来表示。协议层没有 `shutdown` 方法，也没有“再见”报文。连接的终止本身就是信号。
 
-### 6.3 请求超时
+**请求超时**
 
 实现 **SHOULD** 为所有发出的请求设置超时，防止连接挂死与资源耗尽。超时后的动作有明确规定：
 
@@ -473,159 +479,15 @@ MCP 把错误分成两层，分别放在不同的位置：
 }
 ```
 
-客户端收到 `2024-11-05` 后检查自己是否支持。不支持就 **SHOULD** 断开。实现也可以选择直接返回错误，此时报文形状见 2.5 的 `-32602` 示例。
+客户端收到 `2024-11-05` 后检查自己是否支持。不支持就 **SHOULD** 断开。实现也可以选择直接返回错误，此时报文形状见 2.4 的 `-32602` 示例。
 
-2026-07-28 版把这条路径改成了按请求判定的 `UnsupportedProtocolVersionError`（`-32022`），详见 8.4。
+2026-07-28 版把这条路径改成了按请求判定的 `UnsupportedProtocolVersionError`（`-32022`），详见[版本演进](/mcp/versions)。
 
 ## 八、2026-07-28 的变化
 
-::: warning 版本分界
-2026-07-28 版把 MCP 改成无状态协议（stateless protocol）：删除 `initialize`/`notifications/initialized` 握手与协议级会话，删除 `ping`，改用每请求 `_meta` 携带版本与能力，并新增 `server/discover`。下面按变化点逐项说明；运行在 2025-11-25 及更早版本的实现仍按前七节的模型工作。
-:::
+2026-07-28 删除了 `initialize`/`notifications/initialized` 握手、协议级会话、`ping` 与 `logging/setLevel`，改用每请求 `_meta` 携带版本与能力，由 `server/discover` 公布能力，通知统一走 `subscriptions/listen`。完整变化、错误码与迁移清单见[版本演进](/mcp/versions)。
 
-### 8.1 握手与会话被移除
-
-新版删除了 `initialize` 与 `notifications/initialized`，同时移除协议级会话与 Streamable HTTP 的 `Mcp-Session-Id` 头。`tools/list`、`resources/list`、`prompts/list` 这些列表端点不再随连接变化。
-
-服务端 **MUST NOT** 依赖同一连接上的先前请求来推断上下文，包括能力、协议版本、客户端身份。需要跨请求保留的状态，必须由客户端在每次请求里通过显式标识传递。规范还特别说明：一条打开的连接（例如 stdio 进程）不构成会话，客户端可以在同一传输上交错发送互不相关的请求。
-
-### 8.2 每请求 _meta
-
-每个客户端请求都要在 `params._meta` 里带上协议版本与客户端能力：
-
-| 键 | 类型 | 必填 | 说明 |
-| --- | --- | --- | --- |
-| `io.modelcontextprotocol/protocolVersion` | string | 是 | 本次请求使用的协议版本 |
-| `io.modelcontextprotocol/clientCapabilities` | ClientCapabilities | 是 | 与本次请求相关的客户端能力 |
-| `io.modelcontextprotocol/clientInfo` | Implementation | 否 | 客户端名称与版本，**SHOULD** 每次都带 |
-| `io.modelcontextprotocol/logLevel` | LoggingLevel | 否 | 本次请求希望服务端输出的最低日志级别 |
-
-一个带齐字段的请求：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 7,
-  "method": "tools/call",
-  "params": {
-    "name": "get_weather",
-    "arguments": { "location": "Shanghai" },
-    "_meta": {
-      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-      "io.modelcontextprotocol/clientInfo": { "name": "ExampleClient", "version": "1.0.0" },
-      "io.modelcontextprotocol/clientCapabilities": {}
-    }
-  }
-}
-```
-
-缺少任一必填字段，请求即为格式错误，服务端 **MUST** 返回 `-32602`；走 HTTP 时响应状态 **MUST** 为 `400 Bad Request`。
-
-服务端 **SHOULD** 在每个结果的 `_meta` 里带 `io.modelcontextprotocol/serverInfo`，除非明确配置为不带。`clientInfo` 与 `serverInfo` 都由发送方自报，协议不做验证，适合展示、日志与调试，安全决策不能依赖它们。
-
-### 8.3 server/discover
-
-新版要求服务端 **MUST** 实现 `server/discover`，用它公布自己支持的协议版本、能力与身份。客户端 **MAY** 在发其他请求之前调用它，提前选定版本。
-
-请求除标准 `_meta` 外没有其他参数：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": "discover-1",
-  "method": "server/discover",
-  "params": {
-    "_meta": {
-      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-      "io.modelcontextprotocol/clientInfo": { "name": "ExampleClient", "version": "1.0.0" },
-      "io.modelcontextprotocol/clientCapabilities": {}
-    }
-  }
-}
-```
-
-响应带回支持的版本、能力、身份与缓存提示：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": "discover-1",
-  "result": {
-    "resultType": "complete",
-    "supportedVersions": ["2026-07-28"],
-    "capabilities": { "tools": {}, "resources": {} },
-    "_meta": {
-      "io.modelcontextprotocol/serverInfo": { "name": "ExampleServer", "version": "1.0.0" }
-    },
-    "instructions": "This server provides weather and resource utilities.",
-    "ttlMs": 3600000,
-    "cacheScope": "public"
-  }
-}
-```
-
-`supportedVersions` 是客户端后续选版的依据，`ttlMs` 与 `cacheScope` 让客户端可以缓存这次发现结果。stdio 上没有 HTTP 状态码可用，客户端若同时支持新旧两代协议，**SHOULD** 先发 `server/discover` 做探测，再根据结果决定走新模型还是回退到 `initialize`。
-
-### 8.4 错误码变化
-
-新版对请求级校验给出了三个明确的错误码：
-
-| 场景 | 新版行为 |
-| --- | --- |
-| 缺少必填 `_meta` 字段 | `-32602` Invalid params，HTTP 400 |
-| 请求依赖的客户端能力未声明 | `-32021` MissingRequiredClientCapability |
-| 协议版本不支持 | `-32022` UnsupportedProtocolVersion |
-
-`-32021` 的 `data.requiredCapabilities` 会列出缺失的能力。`-32022` 的响应示例：
-
-```json
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "error": {
-    "code": -32022,
-    "message": "Unsupported protocol version",
-    "data": { "supported": ["2026-07-28", "2025-11-25"], "requested": "1900-01-01" }
-  }
-}
-```
-
-新版同时重划了 `-32000`～`-32099` 的分配：`-32000`～`-32019` 视为历史遗留区，新代码不再分配；`-32020`～`-32099` 保留给 MCP 规范使用，其中 `-32020` 是 `HeaderMismatch`，`-32021` 是 `MissingRequiredClientCapability`，`-32022` 是 `UnsupportedProtocolVersion`。
-
-资源未找到的码也从 `-32002` 改成 `-32602`，与 JSON-RPC 的参数错误对齐。新版服务端 **MUST NOT** 再发 `-32002`；新版客户端 **SHOULD** 继续接受旧版服务端发来的 `-32002`。`-32042` 同样属于旧版专用码，新版实现 **MUST NOT** 再发。
-
-### 8.5 通知订阅改为 subscriptions/listen
-
-新版移除了 HTTP GET 端点与 `resources/subscribe`/`resources/unsubscribe`，改用 `subscriptions/listen`：一条长连接的 POST 响应流，承载客户端主动订阅的服务端变更通知。
-
-客户端在 `notifications` 过滤器里选择要接收的类型：
-
-| 字段 | 类型 | 接收的通知 |
-| --- | --- | --- |
-| `toolsListChanged` | boolean | `notifications/tools/list_changed` |
-| `promptsListChanged` | boolean | `notifications/prompts/list_changed` |
-| `resourcesListChanged` | boolean | `notifications/resources/list_changed` |
-| `resourceSubscriptions` | string[] | 指定 URI 的 `notifications/resources/updated` |
-
-服务端 **MUST NOT** 发送客户端没有显式请求的通知类型。订阅建立后，服务端先发一条 `notifications/subscriptions/acknowledged`，确认自己接受的通知子集；确认消息与后续通知都在 `_meta` 里带 `io.modelcontextprotocol/subscriptionId`，值就是 `subscriptions/listen` 请求的 JSON-RPC `id`。stdio 上所有消息共用一条通道，客户端必须靠这个字段把通知分派到对应的订阅。
-
-请求级的通知（例如 `notifications/progress` 与 `notifications/message`）继续走它们所属请求的响应流，不进入 `subscriptions/listen` 的流。
-
-### 8.6 删除与弃用清单
-
-新版把生命周期相关的若干能力做了清理：
-
-| 项目 | 状态 | 说明 |
-| --- | --- | --- |
-| `ping` | 已移除 | 协议级心跳取消 |
-| `logging/setLevel` | 已移除 | 改用每请求 `_meta` 的 `logLevel` |
-| `notifications/roots/list_changed` | 已移除 | roots 整体进入 Deprecated |
-| `notifications/elicitation/complete` | 已移除 | URL elicitation 的结果通过重试原请求获取 |
-| roots、sampling、logging | Deprecated | SEP-2577，弃用窗口内仍可用 |
-| HTTP+SSE 传输 | Deprecated | SEP-2596，迁移到 Streamable HTTP |
-| tasks | 移出核心 | 改为 `io.modelcontextprotocol/tasks` 扩展 |
-
-弃用不等于立即失效。roots、sampling、logging 在弃用窗口内保持完整功能，新实现不应再增加支持。规范给出的迁移方向是：用工具参数、资源 URI 或服务端配置替代 roots；直接对接 LLM 提供方 API 替代 sampling；用 stderr（stdio）或 OpenTelemetry 替代 logging。
+前七节描述的握手、能力协商、心跳与会话语义，仍适用于 2025-11-25 一代实现。
 
 ## 九、小结
 
@@ -638,4 +500,4 @@ MCP 把错误分成两层，分别放在不同的位置：
 - MCP 的心跳就是 `ping`。规范没有单独的 keep-alive 方法。接收方必须尽快回空结果，发送方可以据此判断连接失效。
 - 所有请求都 **SHOULD** 设超时；超时后 **SHOULD** 发 `notifications/cancelled` 并停止等待，收到进度可以重置计时，但仍 **SHOULD** 有最大超时。
 - 错误分两层：协议错误走 JSON-RPC `error`，工具执行错误走 `result.isError`。2025-11-25 的 MCP 专用码是 `-32002` 与 `-32042`。
-- 2026-07-28 版删除握手、会话与 ping，改为每请求 `_meta` 加 `server/discover`，用 `-32602`、`-32021`、`-32022` 表达请求校验失败，并把通知订阅统一到 `subscriptions/listen`。
+- 2026-07-28 删除握手、会话与 ping，改用每请求 `_meta` 与 `server/discover`，详见[版本演进](/mcp/versions)。

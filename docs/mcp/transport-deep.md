@@ -8,7 +8,7 @@
 
 讨论传输之前，先把三个经常被揉在一起的概念拆开。它们各自回答不同的问题，出问题时排查路径也不同。
 
-### 1.1 数据层消息
+**数据层消息**
 
 MCP 用 JSON-RPC 2.0 编码消息，规范要求 JSON-RPC 消息 **MUST** 是 UTF-8。消息只有三类：request 带 `id` 与 `method`（以及可选 `params`）；notification 带 `method`（以及可选 `params`）；response 带 `id` 与 `result` 或 `error`。
 
@@ -16,7 +16,7 @@ MCP 用 JSON-RPC 2.0 编码消息，规范要求 JSON-RPC 消息 **MUST** 是 UT
 
 数据层的形状与传输无关。同一条 `tools/call` 报文，走 stdio 时是一行文本，走 Streamable HTTP 时是一个 POST body，走 WebSocket 时是一个帧。方法名、字段名、错误码在三种传输上保持一致。
 
-### 1.2 传输分帧
+**传输分帧**
 
 分帧回答「一段字节流里，消息从哪里开始、到哪里结束」。JSON-RPC 本身不定义分帧，传输绑定负责这件事。
 
@@ -29,7 +29,7 @@ MCP 用 JSON-RPC 2.0 编码消息，规范要求 JSON-RPC 消息 **MUST** 是 UT
 
 分帧层的错误很典型：stdio 服务端把调试日志打到 `stdout`，客户端读到一行非 JSON 文本；反向代理缓冲了 SSE，客户端等到请求超时才收到整段事件；WebSocket 实现把多条 JSON 拼在一个帧里，另一端按「一帧一条」解析失败。
 
-### 1.3 会话状态
+**会话状态**
 
 会话状态回答「这次交互属于谁、跨请求要不要记住上下文」。
 
@@ -43,7 +43,7 @@ MCP 用 JSON-RPC 2.0 编码消息，规范要求 JSON-RPC 消息 **MUST** 是 UT
 
 stdio 是两种官方标准传输之一。它的模型最简单：客户端启动服务端子进程，双方通过标准输入输出通信。
 
-### 2.1 进程模型
+**进程模型**
 
 规范原文：
 
@@ -55,7 +55,7 @@ stdio 是两种官方标准传输之一。它的模型最简单：客户端启�
 
 客户端负责三件事：拼命令行、准备环境变量、管理子进程生命周期。服务端只关心三个流：`stdin` 读消息、`stdout` 写消息、`stderr` 写日志。
 
-### 2.2 分帧与编码
+**分帧与编码**
 
 stdio 的分帧规则在规范里写得很短，约束却很硬：JSON-RPC 消息 **MUST** 是 UTF-8；消息以换行分隔，**MUST NOT** 包含嵌入换行；服务端 **MUST NOT** 向 `stdout` 写任何非合法 MCP 消息；客户端 **MUST NOT** 向服务端 `stdin` 写任何非合法 MCP 消息。
 
@@ -68,7 +68,7 @@ stdio 的分帧规则在规范里写得很短，约束却很硬：JSON-RPC 消�
 
 JSON 字符串里的换行会被序列化成两个字符 `\n`，不会破坏按行分帧。真正会破坏分帧的是「美化输出」：把 JSON 缩进成多行、在消息之间插入空行、在消息前后打印分隔线，都会让另一端解析失败。
 
-### 2.3 stdout 与 stderr 的纪律
+**stdout 与 stderr 的纪律**
 
 规范对三个流的要求各不相同：
 
@@ -84,7 +84,7 @@ JSON 字符串里的换行会被序列化成两个字符 `\n`，不会破坏按�
 
 还有一个容易忽略的问题：`stderr` 是管道，客户端长期不读，管道缓冲区写满后服务端会阻塞在写日志上，表现为工具调用随机卡住。工程上要么持续 drain `stderr`，要么把它重定向到文件或容器日志。
 
-### 2.4 启动参数与凭据
+**启动参数与凭据**
 
 stdio 的启动信息全部来自客户端配置：命令、参数、环境变量、工作目录。规范没有规定配置文件的格式，各客户端自己定义，常见字段就是 `command`、`args`、`env`。
 
@@ -96,7 +96,7 @@ stdio 的启动信息全部来自客户端配置：命令、参数、环境变�
 
 工程上把 token、数据库连接串放在 `env` 里，由客户端进程注入。权限边界由操作系统账户决定：服务端以当前用户身份运行，能读什么文件、能访问什么网络，取决于这个账户。
 
-### 2.5 关闭顺序
+**关闭顺序**
 
 2026-07-28 版的 stdio 页面把优雅关闭写成了明确步骤：客户端关闭 `stdin`，等待服务端退出；超时未退出，再按操作系统机制强制终止。POSIX 系统上，强制终止通常从 `SIGTERM` 升级到 `SIGKILL`；Windows 没有 POSIX 信号，客户端可以用 `TerminateProcess` 或 Job Objects。
 
@@ -104,13 +104,13 @@ stdio 的启动信息全部来自客户端配置：命令、参数、环境变�
 
 工程建议：服务端要处理 `SIGTERM`，停止接收新请求、结束在途任务、刷新日志后退出；容器里作为 PID 1 时要确保信号能传到应用进程，必要时加 `--init` 或 tini；客户端不要只发 `SIGKILL`；服务端自己拉起的子进程要在退出前一并回收，避免僵尸进程。
 
-### 2.6 意外退出
+**意外退出**
 
 2026-07-28 版规定：服务端进程意外退出时，客户端 **SHOULD** 重启它。因为协议是无状态的，在途请求直接丢失，客户端可以用新的请求 `id` 重试。活动的 `subscriptions/listen` 流也需要在重启后重新建立。
 
 2025-11-25 版没有这条无状态重启条款；按该版生命周期，进程重启后仍需重新走 `initialize` 握手并建立会话。两代的恢复动作不同，写客户端时按协议版本分支处理。
 
-### 2.7 优缺点与适用场景
+**优缺点与适用场景**
 
 | 维度 | stdio |
 | --- | --- |
@@ -125,7 +125,7 @@ stdio 的核心优势是边界清晰：一个客户端进程拉起一个服务�
 
 HTTP+SSE 是 2024-11-05 版的传输。它出现在很多早期教程与老客户端里，今天读旧代码仍会碰到。
 
-### 3.1 两端点模型
+**两端点模型**
 
 规范要求服务端提供两个端点：一个 SSE 端点，供客户端建立连接并接收服务端消息；一个普通 HTTP POST 端点，供客户端发送消息。原文是：
 
@@ -137,7 +137,7 @@ HTTP+SSE 是 2024-11-05 版的传输。它出现在很多早期教程与老客�
 
 这个模型有三个固定特征：SSE 连接承载服务端消息、POST 端点承载客户端消息、POST 地址由 `endpoint` 事件动态下发。客户端不能假设 POST 地址是固定路径。
 
-### 3.2 机制上的差异
+**机制上的差异**
 
 把 HTTP+SSE 与 Streamable HTTP 放在一起，差异集中在端点数量、地址发现与消息通道：
 
@@ -151,7 +151,7 @@ HTTP+SSE 是 2024-11-05 版的传输。它出现在很多早期教程与老客�
 
 HTTP+SSE 把「连接」与「地址发现」耦合在一起。客户端必须先建 SSE 连接、拿到 `endpoint` 事件，才能发第一条消息。Streamable HTTP 把地址固定下来，客户端可以直接 POST，少一次发现往返。
 
-### 3.3 废弃时间线
+**废弃时间线**
 
 HTTP+SSE 在 2024-11-05 作为标准传输引入；2025-03-26 引入 Streamable HTTP 时被标记为 deprecated；2026-07-28 按特性生命周期政策重新归类为 Deprecated（SEP-2596）。
 
@@ -165,7 +165,7 @@ HTTP+SSE 在 2024-11-05 作为标准传输引入；2025-03-26 引入 Streamable 
 
 Deprecated 名册给出的迁移路径是 Streamable HTTP，最早移除时间是「SEP-2596 进入 Final 之后的三个月」。名册同时说明，Deprecated 功能仍留在规范里，旧实现还能按它互通，新实现不应再采用。
 
-### 3.4 迁移与回退
+**迁移与回退**
 
 规范给出了双向兼容做法。
 
@@ -221,7 +221,7 @@ SSE 响应的规则比较密：
 - 会话过期时，服务端 **MAY** 终止 SSE 流。
 - 断连 **SHOULD NOT** 被解释成客户端取消请求。要取消，客户端 **SHOULD** 显式发 MCP `CancelledNotification`。
 
-### 4.3 GET 打开独立流
+**GET 打开独立流**
 
 客户端 **MAY** 向 MCP 端点发 GET，打开一条 SSE 流，让服务端在没有 POST 请求的情况下主动发消息。GET 请求的 `Accept` 头 **MUST** 列出 `text/event-stream`。服务端 **MUST** 返回 `Content-Type: text/event-stream`，或者返回 `405 Method Not Allowed` 表示这个端点不提供 SSE 流。
 
@@ -234,7 +234,7 @@ GET 流上的消息有几个限制：
 
 GET 流是 2025 版实现服务器主动通知的主要通道。资源更新、工具列表变化这类通知，通常走这条流。
 
-### 4.4 会话生命周期
+### 4.3 会话生命周期
 
 会话从初始化阶段开始。服务端如果选择有状态会话，会在包含 `InitializeResult` 的 HTTP 响应里带上 `Mcp-Session-Id` 头。
 
@@ -250,7 +250,7 @@ GET 流是 2025 版实现服务器主动通知的主要通道。资源更新、�
 
 工程上会话有两种存法：进程内内存与会话存储。进程内内存要求负载均衡粘会话；共享存储（Redis、数据库）可以让任意实例处理请求，但每次请求多一次存储往返。两种做法都要设置 TTL，并在服务端重启后让旧 ID 返回 404。
 
-### 4.5 协议版本头
+**协议版本头**
 
 使用 HTTP 时，客户端 **MUST** 在所有后续请求里带 `MCP-Protocol-Version: <protocol-version>`，让服务端按版本处理。这个值 **SHOULD** 是初始化时协商出来的版本。
 
@@ -261,7 +261,7 @@ GET 流是 2025 版实现服务器主动通知的主要通道。资源更新、�
 
 这条规则对网关很重要。网关如果按版本头做路由或限流，要先确认版本头可信；头与 body 不一致时，2026-07-28 版要求服务端拒绝请求。
 
-### 4.6 Origin 校验与本地绑定
+**Origin 校验与本地绑定**
 
 Streamable HTTP 的安全要求写在规范里：
 
@@ -271,7 +271,7 @@ Streamable HTTP 的安全要求写在规范里：
 
 DNS rebinding 的攻击路径是：用户浏览器访问恶意网站，网站把域名解析到 `127.0.0.1`，再向本机 MCP 服务发请求。Origin 校验与本地绑定一起，把这条路径堵住。
 
-### 4.7 可恢复性
+**可恢复性**
 
 SSE 事件可以带 `id` 字段。规范要求：
 
@@ -284,138 +284,21 @@ SSE 事件可以带 `id` 字段。规范要求：
 
 事件 ID 按流分配，相当于流内的游标。工程上可以把「流 ID + 序号」编码进事件 ID，服务端收到 `Last-Event-ID` 后解出流 ID，从存储里取后续事件。重放窗口要有上限，否则存储会无限增长。
 
-### 4.8 多流约束
+**多流约束**
 
 客户端 **MAY** 同时保持多条 SSE 流。服务端 **MUST** 把每条 JSON-RPC 消息只发到其中一条流上，**MUST NOT** 把同一条消息广播到多条流。
 
 这条约束常被误解。多条流的存在是为了让不同的请求各自有响应通道，服务端不能图省事把通知复制到所有流。消息丢失的风险由可恢复性机制缓解。
 
-### 4.9 有状态部署的含义
+**有状态部署的含义**
 
 2025 版把「连接级状态」放进了协议：会话 ID、SSE 流、事件游标、GET 通知流。部署上要考虑负载均衡是否粘会话、会话是否放共享存储、代理超时是否大于最长 SSE 流、代理是否缓冲响应、服务端重启后旧会话是否统一返回 404、多副本之间的事件重放数据是否共享。这些是工程决策，规范只规定协议行为，不规定部署方式。
 
 ## 五、2026-07-28 的 Streamable HTTP
 
-2026-07-28 版对 Streamable HTTP 做了破坏性调整。这一节按变化点拆开讲，最后给迁移建议。
+2026-07-28 的 Streamable HTTP 移除了协议级会话与 `Mcp-Session-Id`、GET 流与 SSE 重放，服务端反向请求改为 MRTR，并增加 `Mcp-Method`、`Mcp-Name` 请求头镜像。逐项差异与迁移清单见[版本演进](/mcp/versions)。
 
-::: warning 破坏性变化
-2026-07-28 版移除了协议级会话与 `Mcp-Session-Id`，移除了 GET 流与 SSE 重放，服务器反向请求改为 MRTR，`initialize` 握手也被移除。按 2025-11-25 写的客户端或服务端不能直接对接新版本，需要按版本探测与回退处理。
-:::
-
-### 5.1 无状态化
-
-变更日志的第一条就是移除协议级会话：
-
-> Remove protocol-level sessions and the `Mcp-Session-Id` header from the Streamable HTTP
-> transport. List endpoints (`tools/list`, `resources/list`, `prompts/list`) no longer vary
-> per-connection. Servers that need cross-call state use explicit, server-minted handles
-> passed as ordinary tool arguments (SEP-2567).
-> —— [Key Changes, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md)
-
-第二条是移除 `initialize` / `notifications/initialized` 握手，改成每个请求在 `_meta` 里带协议版本与客户端能力：
-
-- `io.modelcontextprotocol/protocolVersion`
-- `io.modelcontextprotocol/clientCapabilities`
-- 客户端 **SHOULD** 在每个请求里带 `io.modelcontextprotocol/clientInfo`
-- 服务端 **SHOULD** 在每个结果的 `_meta` 里带 `io.modelcontextprotocol/serverInfo`
-
-版本不匹配时返回 `UnsupportedProtocolVersionError`。服务端 **MUST** 实现 `server/discover`，用来公布支持的协议版本、能力与身份；客户端 **MAY** 在首个请求前调用它做版本选择，也可以在 stdio 上把它当成兼容性探测。
-
-### 5.2 请求头镜像
-
-2026 版仍然用 HTTP 头把关键字段镜像出来，方便网关与可观测性工具在不解析 body 的情况下路由和检查。
-
-| 头 | 来源字段 | 适用请求 |
-| --- | --- | --- |
-| `MCP-Protocol-Version` | body `_meta` 里的协议版本 | 所有 POST |
-| `Mcp-Method` | `method` | 所有请求 |
-| `Mcp-Name` | `params.name` 或 `params.uri` | `tools/call`、`resources/read`、`prompts/get` |
-
-这三个头是合规要求。`MCP-Protocol-Version` 的值 **MUST** 与 body `_meta` 里的 `io.modelcontextprotocol/protocolVersion` 一致。不一致时，服务端 **MUST** 返回 `400 Bad Request` 与 `HeaderMismatch` 错误（JSON-RPC 错误码 `-32020`）。
-
-```http
-POST /mcp HTTP/1.1
-Content-Type: application/json
-Accept: application/json, text/event-stream
-MCP-Protocol-Version: 2026-07-28
-Mcp-Method: tools/call
-Mcp-Name: get_weather
-
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "method": "tools/call",
-  "params": {
-    "name": "get_weather",
-    "arguments": { "location": "Seattle, WA" },
-    "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} }
-  }
-}
-```
-
-如果 `Mcp-Name` 的值不能安全地放进 ASCII 头，客户端 **MUST** 用 Base64 哨兵格式：`=?base64?{Base64EncodedValue}?=`。前后缀大小写敏感，必须小写。服务器与中间件在比较头与 body 前要先解码。
-
-服务端还可以用 `x-mcp-header` 把工具参数镜像成 `Mcp-Param-{Name}` 头。这个特性可选，客户端 **MUST** 支持；服务端校验失败时同样返回 `400` 与 `HeaderMismatch`。
-
-### 5.3 移除 GET 流与重放
-
-2026 版把 GET 流、`Last-Event-ID` 与 SSE 事件 ID 都移除了。变更日志写得很直接：
-
-> Remove SSE stream resumability and message redelivery (the `Last-Event-ID` header and SSE
-> event IDs) from the Streamable HTTP transport. A broken response stream loses the
-> in-flight request; clients **MUST** re-issue it as a new request with a new request ID.
-> —— [Key Changes, 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md)
-
-服务端如果只支持 2026 版，收到旧流量时规范建议这样处理：
-
-| 旧行为 | 新服务端处理 |
-| --- | --- |
-| HTTP GET 或 DELETE 到 MCP 端点 | 返回 `405 Method Not Allowed` |
-| 请求带 `Mcp-Session-Id` | 忽略，不铸造也不回显会话 ID |
-| 请求带 `Last-Event-ID` | 忽略，流不可恢复 |
-
-断流后的恢复责任完全转到客户端：重新发一个全新的请求，用新的请求 ID。工具如果有副作用，重试前要确认幂等性。
-
-### 5.4 subscriptions/listen
-
-2026 版用 `subscriptions/listen` 取代了两样东西：GET 端点，以及 `resources/subscribe` / `resources/unsubscribe`。
-
-客户端发一个 `subscriptions/listen` 请求，服务端返回的 SSE 流保持打开，只推送客户端明确订阅的通知类型：`toolsListChanged`、`promptsListChanged`、`resourcesListChanged`、`resourceSubscriptions`。
-
-服务端先回一条确认通知，之后的变更通知带 `io.modelcontextprotocol/subscriptionId` 标签。请求级的 `notifications/progress` 与 `notifications/message` 不走这条流，仍然走它们所属请求的响应流。
-
-长连接需要保活。规范鼓励服务端周期性发 SSE 注释行（以冒号开头，例如 `:\r\n`），防止中间设备或客户端空闲超时把连接关掉。客户端必须忽略注释行，不能当成畸形输入。
-
-### 5.5 服务器反向交互改为 MRTR
-
-2025 版允许服务端在 SSE 流上直接发 JSON-RPC request，例如 `sampling/createMessage`。2026 版禁止这样做，改成多轮请求模式（Multi Round-Trip Requests，MRTR）：服务端需要额外输入时返回 `InputRequiredResult`，`resultType` 为 `"input_required"`，`inputRequests` 里列出需要的请求；客户端收集输入后，带上 `inputResponses` 重试原始请求；服务端返回最终结果。
-
-所有结果都带 `resultType`：普通结果是 `"complete"`，中间结果是 `"input_required"`。客户端收到旧版服务端不带该字段的结果时，**MUST** 按 `"complete"` 处理。
-
-对传输层来说，这条变化的含义是：SSE 流只承载「与当前请求相关的通知 + 最终响应」，不再承载独立的服务器请求。双向能力的实现方式从「反向请求」变成「客户端重试」。
-
-### 5.6 两代对照
-
-| 维度 | 2025-11-25 | 2026-07-28 |
-| --- | --- | --- |
-| 端点方法 | POST + GET | 仅 POST |
-| 协议级会话 | `Mcp-Session-Id` | 移除 |
-| 初始化 | `initialize` 握手 | 移除；每请求 `_meta` + `server/discover` |
-| 版本声明 | 握手协商 + `MCP-Protocol-Version` | 每请求 `MCP-Protocol-Version` + body `_meta` |
-| 方法/名称头 | 无 | `Mcp-Method`、`Mcp-Name` |
-| 服务端反向请求 | 允许在 SSE 流上发 | 禁止，改 MRTR |
-| 长连接通知 | GET SSE 流、资源订阅 | `subscriptions/listen` |
-| 断流恢复 | 事件 ID + `Last-Event-ID` | 移除；新请求 ID 重发 |
-| 取消 | `CancelledNotification` | 关闭 SSE 响应流 |
-| 部署状态 | 需要会话粘滞或共享存储 | 可无状态、任意实例处理 |
-
-### 5.7 迁移建议
-
-客户端先按现代版本发请求；收到 `400` 时检查响应体，识别现代错误后按提示修正或换版本，不要盲目回退到 `initialize`。断流后重新发请求，使用新的请求 ID；有副作用的工具先确认幂等；把 `subscriptions/listen` 纳入重连流程，断线后重新订阅；每次请求都带 `_meta` 与镜像头。
-
-服务端去掉进程内会话依赖，跨调用状态改成显式句柄；对旧客户端的 GET 与 DELETE 返回 405，`Mcp-Session-Id` 与 `Last-Event-ID` 忽略；校验头与 body 的一致性，失败返回 `HeaderMismatch`；SSE 响应加 `X-Accel-Buffering: no`，长连接按需发注释行保活。
-
-网关不要依赖会话 ID 做路由，2026 版没有这个头；如果要按 `Mcp-Method`、`Mcp-Name` 做策略，先确认版本头表明服务端会做头体校验，避免信任未校验的头。
+本节后面的 WebSocket 与部署拓扑在两种版本下都适用。
 
 ## 六、WebSocket
 
@@ -437,13 +320,13 @@ WebSocket 经常出现在 MCP 传输的讨论里。先把官方状态与实现�
 
 2025-11-25 版的措辞是 **MUST** 保留 JSON-RPC 消息格式与生命周期要求。两代都要求自定义传输文档化连接建立与消息交换方式。WebSocket 可以换通道，协议语义不能换：方法名、通知类型、错误码、请求元数据仍然按 MCP 的规则来。
 
-### 6.2 现有实现
+**现有实现**
 
 官方 Python SDK 的 1.x 历史版本曾提供 `src/mcp/client/websocket.py`，其中的 `websocket_client` 使用 `mcp` 子协议建立连接，把收到的文本消息解析成 JSON-RPC，把写出的消息序列化成 JSON 文本；该传输已在 [2026-06-08 的 #2785](https://github.com/modelcontextprotocol/python-sdk/pull/2785) 中移除。npm 生态里有 `mcp-websocket`，定位是给 TypeScript 官方 SDK 增加 WebSocket 传输，属于社区包。
 
 这两类实现都只能算「源码级 / 社区实现」。用它们不代表 WebSocket 获得了标准传输的地位，也不保证不同实现之间能互通。
 
-### 6.3 自己实现要考虑什么
+### 6.2 自己实现要考虑什么
 
 | 议题 | 需要决定的点 |
 | --- | --- |
@@ -457,7 +340,7 @@ WebSocket 经常出现在 MCP 传输的讨论里。先把官方状态与实现�
 
 分帧是最容易出互操作问题的一项。WebSocket 本身保留消息边界，一条消息一个帧最省事；一旦允许一个帧里放多条 JSON，或者把一条 JSON 拆到多个帧，就需要自己定义长度前缀或分隔符，另一端也必须按同样的约定解析。
 
-### 6.4 适用场景与代价
+### 6.3 适用场景与代价
 
 WebSocket 有吸引力的场景通常有两个前提：现有系统已经围绕 WebSocket 建好了连接管理、鉴权、心跳与推送链路；业务需要低延迟的双向推送，HTTP 的请求-响应与 SSE 模型不够顺手。典型例子是浏览器端应用、实时协作工具、已有 WebSocket 网关的内部平台。
 
@@ -478,7 +361,7 @@ WebSocket 有吸引力的场景通常有两个前提：现有系统已经围绕 
 
 这一节把传输放回部署环境。规范要求与工程建议分开写，前者标出处，后者是实践建议。
 
-### 7.1 stdio 的进程与容器边界
+**stdio 的进程与容器边界**
 
 stdio 服务端是客户端拉起的子进程，天然与客户端同机、同用户、同文件系统。容器化时，客户端必须能在同一个容器或同一个命名空间里启动服务端进程；跨容器调用 stdio 需要额外的进程管理。
 
@@ -491,7 +374,7 @@ docker run -i --rm \
 
 `-i` 保持 stdin 打开，`stdout` 留给 MCP 消息，`stderr` 交给容器日志。不要把 stdio 服务端做成长期运行的独立容器再通过 `docker exec` 逐条调用，进程生命周期与连接语义会对不上。容器里作为 PID 1 运行时，确保信号能传到应用进程；必要时加 `--init`。Kubernetes 里 stdio 服务端通常作为客户端 Pod 的 sidecar 或子进程存在，不暴露 Service，扩缩容跟随客户端。
 
-### 7.2 HTTP 拓扑
+### 7.1 HTTP 拓扑
 
 ```mermaid
 flowchart LR
@@ -507,7 +390,7 @@ flowchart LR
 
 MCP 服务端是独立进程，可以多副本部署。Ingress 负责 TLS，Gateway 负责鉴权与限流，MCP Server 负责协议与工具逻辑。
 
-### 7.3 反向代理与流式缓冲
+### 7.2 反向代理与流式缓冲
 
 SSE 对代理很敏感。代理默认会缓冲响应，等攒够一批再发给客户端，流式语义就没了。2026-07-28 版建议服务端在 SSE 响应里加 `X-Accel-Buffering: no`，告诉 nginx 这类反向代理关闭响应缓冲。nginx 侧还可以显式配置：
 
@@ -525,7 +408,7 @@ location /mcp {
 
 `proxy_buffering off` 是关闭缓冲的关键，只加响应头不一定覆盖所有代理层。`proxy_read_timeout` 要大于最长流的持续时间；工具执行几分钟、订阅流长期打开，都需要相应放大。对 `text/event-stream` 关闭 gzip，压缩会引入额外缓冲。多级代理要逐层检查，任何一层缓冲都会让前端看到「一次性收到全部事件」。连接数按「并发请求 + 并发订阅流」估算，长连接会占住 worker 连接。
 
-### 7.4 CORS 与 Origin
+**CORS 与 Origin**
 
 规范要求服务端 **MUST** 校验 `Origin`，非法时返回 `403`。这条要求防的是 DNS rebinding，与浏览器跨域是两件事。
 
@@ -533,7 +416,7 @@ location /mcp {
 
 工程建议：允许的来源用精确匹配，不要用 `*` 配 `credentials`；`Allow-Methods` 按实际支持的方法写；Origin 校验通过只说明请求来自允许的页面，身份认证仍然要做；反向代理如果改写 `Origin`，校验逻辑要放在改写之前，或者保证改写规则不会绕过白名单。
 
-### 7.5 OAuth 2.1
+**OAuth 2.1**
 
 授权规范对 HTTP 传输给出了完整框架：
 
@@ -546,7 +429,7 @@ location /mcp {
 
 工程上通常在网关做第一层校验：验签、检查过期时间、检查 audience、检查 scope。MCP 服务端再做一次业务级授权，确认这个主体能调用这个工具。
 
-### 7.6 Kubernetes Service 与 Ingress
+**Kubernetes Service 与 Ingress**
 
 2025-11-25 版如果服务端使用会话，就需要会话粘滞，或者把会话放共享存储。Ingress 可以按 cookie 做亲和，Service 可以设 `sessionAffinity: ClientIP`，两种都有局限；多副本之间的事件重放数据也要共享，否则断线恢复可能落到没有游标的实例上。
 
@@ -554,7 +437,7 @@ location /mcp {
 
 通用配置：Ingress 超时要覆盖最长请求与订阅流；`terminationGracePeriodSeconds` 要留出在途请求完成的时间，配合 preStop 摘流量；用 PodDisruptionBudget 限制同时中断的副本数；健康检查区分 liveness 与 readiness，进程活着但无法连后端时不应该继续接流量。
 
-### 7.7 超时、重试与取消
+**超时、重试与取消**
 
 | 场景 | 2025-11-25 | 2026-07-28 |
 | --- | --- | --- |

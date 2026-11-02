@@ -6,19 +6,19 @@
 
 ## 一、回顾：一个 Agent 的两张脸
 
-### 1.1 对外：A2A Server 与 A2A Client
+**对外：A2A Server 与 A2A Client**
 
 A2A Server 的职责是接单。它发布 Agent Card，声明名称、描述、`skills`、`supportedInterfaces`、`capabilities` 与鉴权方案。上游读卡片，发 `SendMessage`，拿到 Task；之后用 `GetTask` 查状态，必要时用 `CancelTask` 取消。
 
 同一个 Agent 往往既是 Server 又是 Client：接上游的任务，也把子任务交给下游 Agent。A2A 官方把这一层称为横向连接（horizontal），连接对象是另一个 Agent，可能属于另一个团队或另一家公司。
 
-### 1.2 对内：MCP Client
+**对内：MCP Client**
 
 对内，Agent 进程扮演 MCP Host 里的 Client。它连上 OCR、检索、ERP 等 MCP Server，完成三件事：握手并协商能力，用 `tools/list` 取工具名、描述与 `inputSchema`，用 `tools/call` 执行并读取 `content`、`structuredContent` 与 `isError`。
 
 A2A 官方用横向与纵向区分两层：A2A 是横向连接（horizontal），MCP 是纵向连接（vertical），见 [A2A and MCP](https://a2a-protocol.org/latest/topics/a2a-and-mcp/)。对单个 Agent 来说，每接一个 Server，能力就加深一层；工具运行在 Server 进程里，Agent 进程只持有客户端与会话。
 
-### 1.3 同一进程里的位置
+### 1.1 同一进程里的位置
 
 ```mermaid
 flowchart LR
@@ -38,7 +38,7 @@ flowchart LR
 
 ## 二、边界划分：任务与工具各管一段
 
-### 2.1 A2A 管什么
+**A2A 管什么**
 
 A2A 管跨 Agent 的任务委派，提供四样东西：Agent Card 用于发现，Task 与状态机用于表达 `SUBMITTED`、`WORKING`、`INPUT_REQUIRED`、`COMPLETED`、`FAILED`、`CANCELED`，Message 承载多轮对话，Artifact 交付产物。
 
@@ -48,13 +48,13 @@ A2A 管跨 Agent 的任务委派，提供四样东西：Agent Card 用于发现�
 
 工具调用属于 Agent 的内部实现。A2A 的 Message Part 只有 text、url、raw、data 四类，没有 `tool_call`；Task 状态机里也没有「等待工具执行」这个状态。
 
-### 2.2 MCP 管什么
+**MCP 管什么**
 
 MCP 管单个 Agent 与工具、数据之间的连接。Server 用 `tools/list` 暴露工具名、描述与 JSON Schema；Client 用 `tools/call` 传 `name` 与 `arguments`；结果放在 `content` 与 `structuredContent`，执行失败用 `isError: true` 表达，协议错误走 JSON-RPC `error`。
 
 MCP 的调用模型按一次请求一次响应设计。2025-11-25 版新增的实验性 tasks 扩展可以包装长时工具调用，它包装的仍然是一次 `tools/call`，没有 Agent 之间的委派语义。
 
-### 2.3 职责对照表
+### 2.1 职责对照表
 
 | 维度 | A2A | MCP |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ MCP 的调用模型按一次请求一次响应设计。2025-11-25 版新增的�
 | 失败表达 | `TASK_STATE_FAILED`、`TASK_STATE_INPUT_REQUIRED` | JSON-RPC `error` 与 `isError: true` |
 | 鉴权入口 | Agent Card 的 `securitySchemes` | HTTP 传输授权；stdio 从进程环境取凭据 |
 
-### 2.4 两条容易越界的线
+**两条容易越界的线**
 
 不要在 A2A 消息里表达「我要调某个工具」。Part 的类型集合里没有工具调用，硬塞只能借用 `data`，上游会被迫理解你的内部实现，Agent Card 的不透明承诺随之失效。
 
@@ -77,7 +77,7 @@ MCP 的调用模型按一次请求一次响应设计。2025-11-25 版新增的�
 
 ## 三、完整链路：从 SendMessage 到 Artifact
 
-### 3.1 场景
+**场景**
 
 上游「差旅申请 Agent」把发票图片与报销单交给「报销审核 Agent」。审核 Agent 内部调三个工具：
 
@@ -89,7 +89,7 @@ MCP 的调用模型按一次请求一次响应设计。2025-11-25 版新增的�
 
 检索工具沿用 `enterprise-search`，OCR 与 ERP 可以独立成 Server，也可以合并进同一个进程。对上，它们统一表现为 Agent 的内部能力。
 
-### 3.2 时序图
+### 3.1 时序图
 
 ```mermaid
 sequenceDiagram
@@ -118,7 +118,7 @@ sequenceDiagram
 
 这张图按流式或异步模式绘制：第一次响应先回 `SUBMITTED`，后续通过状态事件推进。同步模式下第一次响应可以直接带终态与 Artifact，内部步骤不变。
 
-### 3.3 两段报文
+### 3.2 两段报文
 
 A2A 入站请求：
 
@@ -152,7 +152,7 @@ A2A 入站请求：
 
 响应里，`content` 带一段序列化文本，`structuredContent` 带发票字段，`isError` 为 `false`。两段报文分属不同连接：A2A 请求体里不会出现 MCP 帧，MCP 的 `id` 也不会出现在 Task 里。实现上它们共享进程与追踪上下文，协议上各自独立。
 
-### 3.4 汇总成 Artifact
+### 3.3 汇总成 Artifact
 
 工具结果不能原样丢给上游。审核 Agent 把 OCR 字段、政策条款、ERP 记录合成结论，再拆成双 Part：
 
@@ -173,11 +173,11 @@ A2A 入站请求：
 
 ## 四、代码骨架一：A2A 处理器里创建 MCP 会话
 
-### 4.1 MCP Server：复用 `enterprise-search` 写法
+**MCP Server：复用 `enterprise-search` 写法**
 
 沿用 [A2A 实战：RAG 与工具调用](/a2a/hands-on-rag) 3.1 节的 FastMCP 写法，用 `@mcp.tool()` 注册 `search_knowledge`、`ocr_invoice`、`erp_query` 三个函数。工具描述来自 docstring，参数 schema 由类型注解生成，Server 启动后由 Agent 侧的 `tools/list` 发现。三个工具共享一个 Server，适合权限边界与部署节奏一致的场景；OCR 要访问外部服务、ERP 连接核心库时，拆成独立 Server 更稳妥，Agent 侧调用方式不变。
 
-### 4.2 MCP 会话封装
+### 4.1 MCP 会话封装
 
 沿用该文 3.2 节的 `ClientSession` 与 `stdio_client`，补上错误分流与结构化结果读取：
 
@@ -186,7 +186,6 @@ from contextlib import asynccontextmanager
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-
 
 class ToolFailed(Exception):
     pass
@@ -223,7 +222,7 @@ class McpToolbox:
 
 `env` 注入 OCR 与 ERP 的出站凭据，由 Agent 进程的密钥管理模块提供，不能从上游 A2A 请求透传。每次调用新建会话适合骨架演示；生产环境通常按 Server 常驻会话，用 `AsyncExitStack` 统一关闭，并处理 stdio 子进程的启动失败与回收。
 
-### 4.3 A2A 处理器
+### 4.2 A2A 处理器
 
 处理器只做四件事：读入参、推进状态、驱动工具、组装产物。
 
@@ -231,7 +230,6 @@ class McpToolbox:
 from protocol import Artifact, Part, new_id
 
 TOOLBOX = McpToolbox("python", ["-m", "enterprise_search_server"], {"ERP_TOKEN": os.environ["ERP_TOKEN"]})
-
 
 async def expense_handler(ctx: RequestContext) -> None:
     await ctx.transition("TASK_STATE_WORKING", "正在识别发票…")
@@ -266,9 +264,9 @@ async def expense_handler(ctx: RequestContext) -> None:
 
 `ctx.ask` 把 Task 切到 `TASK_STATE_INPUT_REQUIRED`，上游补一条带 `taskId` 的消息后继续。`ctx.fail` 切到 `TASK_STATE_FAILED`，状态消息带诊断文本。
 
-### 4.4 版本差异
+**版本差异**
 
-上面的 `session.initialize()` 属于 2025-11-25 这一代协议。2026-07-28 版移除了握手，改用 `server/discover` 发现能力，并把协议版本与客户端能力放进每个请求的 `_meta`。业务分层不受影响，变化集中在 MCP Client 的建连与请求封装层。
+2026-07-28 取消了服务端反向请求，MCP 会话的建立与调用改用每请求 `_meta`，不再有 `initialize` 握手。代码骨架按 2025-11-25 写出，迁移时把会话封装换成显式句柄即可，见[版本演进](/mcp/versions)。
 
 ## 五、代码骨架二：把 MCP 工具注册进内部规划器
 
@@ -283,7 +281,6 @@ def to_planner_tool(tool) -> dict:
         "description": tool.description or "",
         "parameters": tool.inputSchema,
     }}
-
 
 async def load_planner_tools(session) -> list[dict]:
     listed = await session.list_tools()
@@ -340,7 +337,6 @@ class UserInputNeeded(Exception):
         super().__init__(question)
         self.question = question
 
-
 def check_user_fixable(result) -> None:
     if result.isError:
         message = _text_of(result)
@@ -352,7 +348,7 @@ def check_user_fixable(result) -> None:
 
 ## 六、官方配合模式：把 Agent 技能暴露成 MCP 能力
 
-### 6.1 官方原文
+**官方原文**
 
 A2A 官方《A2A and MCP》专设一节 "Representing A2A Agents as MCP Resources"：
 
@@ -363,7 +359,7 @@ A2A 官方《A2A and MCP》专设一节 "Representing A2A Agents as MCP Resource
 
 官方给了适用条件：技能定义清晰，能以工具式、无状态的方式调用。它同时提醒，A2A 的主场是灵活、有状态、需要协作的交互。
 
-### 6.2 两张描述表怎样映射
+### 6.1 两张描述表怎样映射
 
 Agent Card 的 `skills` 与 MCP 的工具描述语义重合，字段并不一一对应：
 
@@ -389,7 +385,7 @@ mimeType: application/json
 
 `a2a://` 是自定义 URI scheme，MCP 允许按 RFC 3986 定义自定义 scheme。在这套设计里，客户端用 `resources/list` 发现技能，用 `resources/read` 读描述符拿到元数据，不会触发远程任务。真正执行要另配一个 MCP 工具：收到参数后向远程 Agent 发 `SendMessage`，等 Task 到终态，再把 Artifact 转成 `CallToolResult` 的 `content` 与 `structuredContent`。这一层是门面（facade），把 A2A 的任务语义压平成一次工具调用。
 
-### 6.3 适用与不适用
+**适用与不适用**
 
 | 场景 | 适合包装成 MCP | 原因 |
 | --- | --- | --- |
@@ -402,7 +398,7 @@ mimeType: application/json
 
 包装之后，上层看到的是工具，Task 生命周期被隐藏。短调用省事，长流程会丢掉中断、取消、进度与产物管理。
 
-### 6.4 三条判断准则
+**三条判断准则**
 
 1. 这次调用能否在一次请求与一次响应内结束？
 2. 输入能否用一份稳定的 JSON Schema 描述？
@@ -412,7 +408,7 @@ mimeType: application/json
 
 ## 七、工程要点：鉴权、追踪、失败、幂等与超时
 
-### 7.1 鉴权分层
+**鉴权分层**
 
 入站与出站是两套凭据，必须分开。
 
@@ -425,7 +421,7 @@ mimeType: application/json
 
 出站凭据失效属于内部故障，映射到 `TASK_STATE_FAILED`。A2A 的 `TASK_STATE_AUTH_REQUIRED` 表示上游需要补授权，两者分属不同层。
 
-### 7.2 任务与 MCP 请求的追踪关联
+### 7.1 任务与 MCP 请求的追踪关联
 
 跨两套协议排障，关键是让日志能从一个 `taskId` 追到每一次 `tools/call`。
 
@@ -447,7 +443,7 @@ mcp.session=s-4d21 mcp.rpc_id=12 mcp.tool=ocr_invoice trace_id=7f3c9a
 
 `_meta` 是 MCP 的扩展位，可以放追踪字段。`progressToken` 有协议定义，适合放进度关联；自定义键要带组织前缀，避免与 MCP 保留前缀冲突。JSON-RPC `id` 在响应后可以被复用，单独拿它做全局检索会串号。
 
-### 7.3 失败映射
+### 7.2 失败映射
 
 MCP 的失败分两层：JSON-RPC `error` 表示请求没被正确接收或路由，`isError: true` 表示工具执行失败。映射到 A2A 时还要再分一类：业务拒绝属于成功的审核结论。
 
@@ -462,7 +458,7 @@ MCP 的失败分两层：JSON-RPC `error` 表示请求没被正确接收或路�
 
 第三行与第四行最容易写错。工具报「缺少参数」时，任务在等输入；工具报「政策不允许」时，任务产出了否定结论。把所有 `isError` 映射成 `FAILED`，上游会重试那些不该重试的请求。
 
-### 7.4 幂等与重试
+**幂等与重试**
 
 A2A 侧，服务端可以把 `(调用方, messageId)` 映射到 `taskId`。调用方超时重发同一条消息时拿到同一个 Task，不会重复创建。映射表要设过期时间，并按调用方隔离。
 
@@ -470,7 +466,7 @@ MCP 侧，`tools/call` 没有内建幂等键。读工具天然幂等，重试安
 
 重试的所有权只能有一个：传输抖动由 MCP 客户端在单次调用内重试；A2A 网关不重试已经进入 `WORKING` 的任务；上游重试依赖 `messageId` 幂等。三层同时重试会造成乘法效应，一次上游重试触发三次 MCP 重试，内部就是九次工具调用。
 
-### 7.5 超时预算
+### 7.3 超时预算
 
 超时要分层设置，并且从外向内传递剩余预算。
 
@@ -500,7 +496,7 @@ async def call_with_deadline(session, name: str, arguments: dict, deadline: floa
 
 ## 八、反模式与边界
 
-### 8.1 用 A2A 调一个纯工具
+**用 A2A 调一个纯工具**
 
 **现象**：为一次天气查询、汇率换算或单次数据库查询单独建 Agent，写 Agent Card，发 `SendMessage`，等 Task 完成。
 
@@ -508,7 +504,7 @@ async def call_with_deadline(session, name: str, arguments: dict, deadline: floa
 
 **改法**：把能力做成 MCP 工具，让调用方直接 `tools/call`。需要跨团队复用时，把 MCP Server 独立部署，用网络策略与凭据隔离，不必套一层 A2A。
 
-### 8.2 用 MCP 做长任务编排
+**用 MCP 做长任务编排**
 
 **现象**：一个 `run_workflow` 工具内部跑十分钟，靠参数传阶段，靠返回值里的 `status` 让调用方轮询；或者把任务状态塞进 `structuredContent`，让上游自己解析。
 
@@ -523,7 +519,7 @@ MCP 2025-11-25 的 tasks 扩展确实提供了任务状态与轮询，但官方�
 
 **改法**：流程留在单个 Agent 内部时，用框架自带的图编排；流程跨团队、跨组织时，拆成 A2A Task，内部工具调用继续走 MCP。
 
-### 8.3 两协议混用导致的双重超时与重复重试
+**两协议混用导致的双重超时与重复重试**
 
 ```text
 t=0s    A2A 网关开始处理，任务预算 30s；MCP OCR 调用同时发出
