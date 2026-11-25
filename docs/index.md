@@ -1,11 +1,11 @@
 ---
 layout: home
-description: XMQX 的博客：中文技术学习笔记与资料整理，覆盖 GraphRAG、LangGraph、LangChain、A2A 协议、MCP 协议与 AI 小说创作系统设计，每篇都带可运行示例、预期输出与源码级解析。
+description: XMQX 的博客：中文技术学习笔记与资料整理，覆盖 GraphRAG、LangGraph、LangChain、A2A 协议、MCP 协议、Agent Governance 与 AI 小说创作系统设计，每篇都带可运行示例、预期输出与源码级解析。
 
 hero:
   name: XMQX 的博客
   text: 学习笔记与资料整理
-  tagline: GraphRAG · LangGraph · LangChain · A2A · MCP · 编程 · 更多资料持续沉淀
+  tagline: GraphRAG · LangGraph · LangChain · A2A · MCP · Agent Governance · 更多资料持续沉淀
   actions:
     - theme: brand
       text: 进入 LangGraph 学习
@@ -28,6 +28,11 @@ features:
     title: MCP 协议
     details: 从入门到落地的 MCP 专栏：核心角色、三原语、JSON-RPC 报文、stdio 与 Streamable HTTP 传输、SDK 上手、Agent 接入、安全与生产部署，共 21 篇。
     link: /mcp/
+    linkText: 进入栏目
+  - icon: 🛡️
+    title: Agent Governance
+    details: 面向生产的智能体治理专栏：身份与权限、MCP 工具网关、运行时护栏、全链路审计、跨 Agent 信任与记忆治理，共 17 篇。
+    link: /agent-governance/
     linkText: 进入栏目
   - icon: 🤝
     title: A2A 协议

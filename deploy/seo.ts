@@ -22,6 +22,7 @@ export const COLUMN_NAMES: Record<string, string> = {
   langgraph: 'LangGraph 学习',
   langchain: 'LangChain 学习',
   a2a: 'A2A 协议学习',
+  'agent-governance': 'Agent Governance',
   agentnovel: 'AgentNovel 设计文档',
 }
 

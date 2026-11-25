@@ -33,6 +33,14 @@
   - 协议报文抓包解析 / 快速上手 / 传输模式深度对比
   - Agent 接入（LangGraph、AgentScope）/ A2A Agent 内部调用 MCP
   - 安全与沙箱 / 生产化与多实例部署 / 排错手册 / 生态与扩展 / 总结与附录
+- **Agent Governance**：面向生产的智能体治理专栏，以 MCP 2025-11-25 / 2026-07-28、
+  A2A v1.0.0、NIST Agent 身份原则与 OWASP Agentic Top 10 2026 为依据
+  （`docs/agent-governance/`）
+  - 概览与学习路线 — `docs/agent-governance/index.md`
+  - 开篇 / 从 AI 治理到 Agent 治理 / 六大治理维度
+  - 身份与权限 / MCP 工具调用网关 / 运行时护栏 / 全链路审计 / A2A 跨 Agent 治理
+  - 四层参考架构 / 开源生态选型 / 企业级方案对比 / 四步实战
+  - 分场景实践 / 七个反模式 / 标准与趋势 / 最小落地路线图
 - **AgentNovel 设计文档**：NovelCraft（AI 小说创作系统）的设计文档（`docs/agentnovel/`，
   整页 HTML 由 `deploy/html2vp.py` 转换，样式在 `docs/.vitepress/theme/agentnovel.css`）
   - 总览：把「跟 LLM 聊天写小说」变成一条可控的创作流水线 — `docs/agentnovel/index.md`
