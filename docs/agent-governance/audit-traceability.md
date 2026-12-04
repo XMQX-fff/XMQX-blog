@@ -2,7 +2,7 @@
 description: Agent 全链路审计：审计事件的核心字段、OpenTelemetry GenAI 语义约定、LangSmith 与 Langfuse 的接入方式、防篡改证据链，以及如何从一次事故还原完整决策过程。
 ---
 
-# 三.4 全链路审计：构建可追溯的 Agent 决策链
+# 2.4 全链路审计：构建可追溯的 Agent 决策链
 
 ## 1. 审计要回答什么
 
@@ -210,7 +210,7 @@ NIST 原则第十条要求不可篡改证据：日志基础设施独立于 Agent
 - [ ] 有从 trace 还原决策链的 runbook
 - [ ] 日志中不出现密钥与完整个人信息
 
-下一站：[三.5 A2A 跨 Agent 治理](/agent-governance/a2a-trust)。
+下一站：[2.5 A2A 跨 Agent 治理](/agent-governance/a2a-trust)。
 
 ## 参考资料
 

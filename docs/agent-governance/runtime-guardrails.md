@@ -2,7 +2,7 @@
 description: Agent 运行时护栏设计：输入、规划、动作、输出四类护栏的放置位置与实现方式，熔断触发条件，人在回路的审批疲劳问题，以及 LangGraph 与 LangChain 的可运行示例。
 ---
 
-# 三.3 运行时护栏：在不打断体验的前提下守住底线
+# 2.3 运行时护栏：在不打断体验的前提下守住底线
 
 ## 1. 护栏在循环里的位置
 
@@ -283,7 +283,7 @@ graph.invoke(Command(resume={"approve": True}), config=config)
 - [ ] 有攻击样本评测集与定期红队
 - [ ] 审批与拦截都有审计
 
-下一站：[三.4 全链路审计](/agent-governance/audit-traceability)。
+下一站：[2.4 全链路审计](/agent-governance/audit-traceability)。
 
 ## 参考资料
 

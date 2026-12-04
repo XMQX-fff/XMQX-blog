@@ -2,7 +2,7 @@
 description: Agent 数据与记忆治理：区分上下文、检查点、长期记忆与 RAG 的边界，按租户与用户隔离作用域，治理写入、检索、保留、删除与审计，防御记忆投毒（OWASP ASI06），并给出 LangGraph 与 mem0 的落地示例。
 ---
 
-# 三.6 数据与记忆治理：Agent 记住什么、留多久、怎么删
+# 2.6 数据与记忆治理：Agent 记住什么、留多久、怎么删
 
 ## 1. 记忆改变了风险的时间尺度
 
@@ -527,7 +527,7 @@ client.delete_all(user_id="user-42", run_id="run-1001")
 - [ ] 跨租户访问、投毒隔离、删除传播都有演练用例
 - [ ] 审计能回答“谁写入、为什么、谁读过、何时删除”
 
-下一站：[四.1 四层参考架构](/agent-governance/reference-architecture)，把记忆网关放进整体治理架构。
+下一站：[3.1 四层参考架构](/agent-governance/reference-architecture)，把记忆网关放进整体治理架构。
 
 ## 参考资料
 

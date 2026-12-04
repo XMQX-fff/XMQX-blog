@@ -2,7 +2,7 @@
 description: MCP 工具调用网关的治理设计：调用前的身份与参数校验、调用中的限流隔离与熔断、调用后的脱敏复核与审计，以及 OAuth 受众绑定、工具注解信任边界和会话安全。
 ---
 
-# 三.2 MCP 工具调用网关：给工具层加一道治理中间件
+# 2.2 MCP 工具调用网关：给工具层加一道治理中间件
 
 ## 1. 为什么需要网关
 
@@ -302,7 +302,7 @@ class McpGovernanceGateway:
 - [ ] 审计事件能关联 trace、策略版本与审批
 - [ ] 网关自身高可用，策略失败时默认拒绝
 
-下一站：[三.3 运行时护栏](/agent-governance/runtime-guardrails)。
+下一站：[2.3 运行时护栏](/agent-governance/runtime-guardrails)。
 
 ## 参考资料
 

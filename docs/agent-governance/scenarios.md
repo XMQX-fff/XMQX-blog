@@ -2,7 +2,7 @@
 description: Agent 分场景治理实践：内部辅助、客户侧、操作执行与多 Agent 协作四类场景的风险等级、治理重点、最低控制组合与验收证据，避免一套策略套所有 Agent。
 ---
 
-# 五、分场景治理实践：不同 Agent 该管到什么程度
+# 四、分场景治理实践：不同 Agent 该管到什么程度
 
 ## 1. 先分级，再配控制
 
@@ -242,7 +242,7 @@ description: Agent 分场景治理实践：内部辅助、客户侧、操作执�
 - [ ] 升级触发条件写进流程
 - [ ] 每类场景有验收证据与演练
 
-下一站：[六、七个反模式](/agent-governance/antipatterns)。
+下一站：[五、七个反模式](/agent-governance/antipatterns)。
 
 ## 参考资料
 

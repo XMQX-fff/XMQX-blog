@@ -2,7 +2,7 @@
 description: Agent 治理开源生态选型：LangGraph 的检查点与中断、LangChain 中间件、Trustcall 的结构化校验、ContextForge 与 Docker MCP Gateway、LangSmith 与 Langfuse 观测、mem0 记忆作用域，以及它们各自不能替代的部分。
 ---
 
-# 四.2 开源生态选型：从 LangGraph 到专用治理组件
+# 3.2 开源生态选型：从 LangGraph 到专用治理组件
 
 ## 1. 先划清组件边界
 
@@ -259,7 +259,7 @@ MCP 入口    ContextForge 或 Docker MCP Gateway
 - [ ] 开源许可与商业版边界是否清楚
 - [ ] 出问题时能否定位到策略版本与审批人
 
-下一站：[四.3 企业级方案对比](/agent-governance/enterprise-platforms)。
+下一站：[3.3 企业级方案对比](/agent-governance/enterprise-platforms)。
 
 ## 参考资料
 

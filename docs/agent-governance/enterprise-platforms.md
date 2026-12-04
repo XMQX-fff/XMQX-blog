@@ -2,7 +2,7 @@
 description: 企业级 Agent 治理方案对比：Microsoft Foundry 的 Entra Agent ID 与工具治理、AWS Bedrock AgentCore 的 Identity Gateway Policy 与 Guardrails、Google Agent Platform 的 SPIFFE 身份与 Agent Gateway，以及选型与可迁移性建议。
 ---
 
-# 四.3 企业级方案对比：云厂商的 Agent 治理能力
+# 3.3 企业级方案对比：云厂商的 Agent 治理能力
 
 ## 1. 对比维度
 
@@ -199,7 +199,7 @@ Gateway 支持 MCP、A2A、REST、gRPC。对 MCP，会解析 JSON-RPC，提取�
 - [ ] 预览功能是否有降级方案
 - [ ] 退出厂商时策略、身份、日志能否迁移
 
-下一站：[四.4 实战：四步加治理层](/agent-governance/hands-on-governance-layer)。
+下一站：[3.4 实战：四步加治理层](/agent-governance/hands-on-governance-layer)。
 
 ## 参考资料
 

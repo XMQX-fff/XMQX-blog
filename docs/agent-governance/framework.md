@@ -175,7 +175,7 @@ NIST NCCoE 在 2026 年 10 月提出的十条原则，可以作为框架的横�
 
 多数团队的现实路径是 L0 → L1 → L2。先让行为可追溯，再收敛权限，最后做统一平台。顺序反过来，往往会在没有证据的情况下拍权限，落地阻力很大。
 
-下一站：[三.1 身份与权限体系](/agent-governance/identity-permissions)。
+下一站：[2.1 身份与权限体系](/agent-governance/identity-permissions)。
 
 ## 参考资料
 

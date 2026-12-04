@@ -37,19 +37,19 @@ description: Agent Governance 专栏：从 MCP 与 A2A 的能力边界出发，�
 | [开篇：为什么现在必须谈 Agent Governance](/agent-governance/why-now) | 能力开放后的风险、生产困境、本文定位 | 第一次系统了解这个方向 |
 | [一、从 AI 治理到 Agent 治理](/agent-governance/from-llm-to-agent) | 三大风险特性、三类治理的边界 | 要向上解释为什么要单独立项 |
 | [二、六大治理维度](/agent-governance/framework) | 身份、工具、运行时、审计、协作、记忆 | 要搭治理框架 |
-| [三.1 身份与权限体系](/agent-governance/identity-permissions) | 工具级、参数级、数据级权限，Agent RBAC 与委托衰减 | 要设计权限模型 |
-| [三.2 MCP 工具调用网关](/agent-governance/mcp-gateway) | 调用前、调用中、调用后的治理中间件 | 要接 MCP 生态 |
-| [三.3 运行时护栏](/agent-governance/runtime-guardrails) | 输入、规划、动作、输出四类护栏与熔断 | 要控制执行过程 |
-| [三.4 全链路审计](/agent-governance/audit-traceability) | 审计字段、OpenTelemetry、防篡改证据链 | 要满足追溯与合规 |
-| [三.5 A2A 跨 Agent 治理](/agent-governance/a2a-trust) | 信任域、签名卡片、任务委派与责任边界 | 要做多 Agent 协作 |
-| [三.6 数据与记忆治理](/agent-governance/data-memory) | 记忆作用域、写入与检索策略、保留删除、记忆投毒防护 | 要治理数据与记忆边界 |
-| [四.1 四层参考架构](/agent-governance/reference-architecture) | 接入、治理、运行、观测四层怎么落 | 要画目标架构 |
-| [四.2 开源生态选型](/agent-governance/opensource-stack) | LangGraph、LangChain、Trustcall、ContextForge、Langfuse、mem0 | 要选组件 |
-| [四.3 企业级方案对比](/agent-governance/enterprise-platforms) | Microsoft Foundry、AWS AgentCore、Google Agent Platform | 要做平台选型 |
-| [四.4 实战：四步加治理层](/agent-governance/hands-on-governance-layer) | 给 LangGraph 加 MCP 的系统补审计、权限、人工介入、统一策略 | 要动手改造 |
-| [五、分场景治理实践](/agent-governance/scenarios) | 辅助、客服、操作执行、多 Agent 四类场景 | 要按风险分级 |
-| [六、七个反模式](/agent-governance/antipatterns) | 治理过度、缺位、权责模糊等高频坑 | 上线前自查 |
-| [七、标准与未来趋势](/agent-governance/standards-trends) | MCP 与 A2A 演进、监管、形式化验证、组织 | 要看长期方向 |
+| [2.1 身份与权限体系](/agent-governance/identity-permissions) | 工具级、参数级、数据级权限，Agent RBAC 与委托衰减 | 要设计权限模型 |
+| [2.2 MCP 工具调用网关](/agent-governance/mcp-gateway) | 调用前、调用中、调用后的治理中间件 | 要接 MCP 生态 |
+| [2.3 运行时护栏](/agent-governance/runtime-guardrails) | 输入、规划、动作、输出四类护栏与熔断 | 要控制执行过程 |
+| [2.4 全链路审计](/agent-governance/audit-traceability) | 审计字段、OpenTelemetry、防篡改证据链 | 要满足追溯与合规 |
+| [2.5 A2A 跨 Agent 治理](/agent-governance/a2a-trust) | 信任域、签名卡片、任务委派与责任边界 | 要做多 Agent 协作 |
+| [2.6 数据与记忆治理](/agent-governance/data-memory) | 记忆作用域、写入与检索策略、保留删除、记忆投毒防护 | 要治理数据与记忆边界 |
+| [3.1 四层参考架构](/agent-governance/reference-architecture) | 接入、治理、运行、观测四层怎么落 | 要画目标架构 |
+| [3.2 开源生态选型](/agent-governance/opensource-stack) | LangGraph、LangChain、Trustcall、ContextForge、Langfuse、mem0 | 要选组件 |
+| [3.3 企业级方案对比](/agent-governance/enterprise-platforms) | Microsoft Foundry、AWS AgentCore、Google Agent Platform | 要做平台选型 |
+| [3.4 实战：四步加治理层](/agent-governance/hands-on-governance-layer) | 给 LangGraph 加 MCP 的系统补审计、权限、人工介入、统一策略 | 要动手改造 |
+| [四、分场景治理实践](/agent-governance/scenarios) | 辅助、客服、操作执行、多 Agent 四类场景 | 要按风险分级 |
+| [五、七个反模式](/agent-governance/antipatterns) | 治理过度、缺位、权责模糊等高频坑 | 上线前自查 |
+| [六、标准与未来趋势](/agent-governance/standards-trends) | MCP 与 A2A 演进、监管、形式化验证、组织 | 要看长期方向 |
 | [结尾：最小落地路线图](/agent-governance/roadmap) | 从审计到统一治理平台的四步走 | 要排实施计划 |
 
 ## 推荐学习路线
@@ -58,32 +58,30 @@ description: Agent Governance 专栏：从 MCP 与 A2A 的能力边界出发，�
 第 1 步  开篇 + 从 AI 治理到 Agent 治理
          └─ 建立问题意识：风险来自自主行动，生成内容只是其中一面
 
-第 2 步  六大治理维度
-         └─ 先有框架，再选组件，避免一上来就堆工具
+第 2 步  框架与六大维度
+         ├─ 六大治理维度（总览）→ 先有框架，再选组件
+         ├─ 2.1 身份与权限      → 谁能做什么
+         ├─ 2.2 MCP 工具网关    → 工具调用怎么被管住
+         ├─ 2.3 运行时护栏      → 执行中怎么叫停
+         ├─ 2.4 全链路审计      → 事后怎么还原
+         ├─ 2.5 A2A 跨 Agent 治理 → 协作边界怎么定
+         └─ 2.6 数据与记忆治理  → 记住什么、留多久、怎么删
 
-第 3 步  六大核心能力
-         ├─ 身份与权限      → 谁能做什么
-         ├─ MCP 工具网关    → 工具调用怎么被管住
-         ├─ 运行时护栏      → 执行中怎么叫停
-         ├─ 全链路审计      → 事后怎么还原
-         ├─ A2A 跨 Agent 治理 → 协作边界怎么定
-         └─ 数据与记忆治理  → 记住什么、留多久、怎么删
+第 3 步  架构与选型
+         ├─ 3.1 四层参考架构
+         ├─ 3.2 开源选型
+         ├─ 3.3 企业方案对比
+         └─ 3.4 四步实战
 
-第 4 步  架构与选型
-         ├─ 四层参考架构
-         ├─ 开源选型
-         └─ 企业方案对比
-
-第 5 步  动手与复盘
-         ├─ 四步实战
-         ├─ 分场景实践
-         ├─ 七个反模式
-         └─ 最小路线图
+第 4 步  场景与复盘
+         ├─ 四、分场景实践
+         ├─ 五、七个反模式
+         └─ 六、标准与趋势 / 最小路线图
 ```
 
 ## 读者自检
 
-进入第 3 步之前，下面五问应当都能答上来：
+进入 2.1 之前，下面五问应当都能答上来：
 
 1. 一个 Agent 调用 `tools/call` 时，身份在协议的哪一层被验证？MCP 的 OAuth 流程里，`resource` 参数解决什么问题？
 2. 工具注解 `readOnlyHint` 为什么不能直接当作安全保证？客户端应当怎样对待来自非可信 Server 的注解？
