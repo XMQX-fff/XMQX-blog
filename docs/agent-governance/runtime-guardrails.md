@@ -4,6 +4,8 @@ description: Agent 运行时护栏设计：输入、规划、动作、输出四�
 
 # 2.3 运行时护栏：在不打断体验的前提下守住底线
 
+<ArticleMindMap page="runtime-guardrails" />
+
 ## 1. 护栏在循环里的位置
 
 一个工具型 Agent 的典型循环是：

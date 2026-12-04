@@ -4,6 +4,8 @@ description: A2A 跨 Agent 治理：Agent Card 签名与身份验证、内部与
 
 # 2.5 A2A 跨 Agent 治理：协作互通下的信任与隔离
 
+<ArticleMindMap page="a2a-trust" />
+
 ## 1. A2A 的信任模型
 
 A2A 把 Agent 当作标准企业应用：

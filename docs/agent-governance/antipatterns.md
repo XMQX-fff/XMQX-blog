@@ -4,6 +4,8 @@ description: Agent 治理的七个高频反模式：治理过度、治理缺位�
 
 # 五、避坑指南：Agent 治理最容易踩的 7 个反模式
 
+<ArticleMindMap page="antipatterns" />
+
 ## 1. 反模式一：治理过度
 
 **症状**

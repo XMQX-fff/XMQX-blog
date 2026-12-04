@@ -4,6 +4,8 @@ description: Agent 分场景治理实践：内部辅助、客户侧、操作执�
 
 # 四、分场景治理实践：不同 Agent 该管到什么程度
 
+<ArticleMindMap page="scenarios" />
+
 ## 1. 先分级，再配控制
 
 治理过度与治理缺位都会造成损失。分级的目的，是让控制强度与风险匹配。

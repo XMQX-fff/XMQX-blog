@@ -4,6 +4,8 @@ description: Agent 身份与权限治理：独立 Agent 身份、三级权限颗
 
 # 2.1 权限体系：从全有或全无到细粒度最小权限
 
+<ArticleMindMap page="identity-permissions" />
+
 ## 1. 为什么 Agent 需要独立身份
 
 把 Agent 接进系统时，最容易走的捷径是复用一个现成的服务账号，或者直接使用发起请求的用户的 token。两种做法都会把责任链弄断。

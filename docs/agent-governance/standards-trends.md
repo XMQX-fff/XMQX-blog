@@ -4,6 +4,8 @@ description: Agent 治理的标准与趋势：MCP 与 A2A 的协议层治理演�
 
 # 六、行业标准与未来趋势：Agent 治理会往哪走
 
+<ArticleMindMap page="standards-trends" />
+
 ## 1. 协议层的治理演进
 
 ### 1.1 MCP：从工具连接到 Agent 身份

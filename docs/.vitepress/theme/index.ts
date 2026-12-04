@@ -6,5 +6,11 @@
 import DefaultTheme from 'vitepress/theme'
 import './custom.css'
 import './agentnovel.css'
+import ArticleMindMap from './ArticleMindMap.vue'
 
-export default DefaultTheme
+export default {
+  extends: DefaultTheme,
+  enhanceApp({ app }) {
+    app.component('ArticleMindMap', ArticleMindMap)
+  },
+}

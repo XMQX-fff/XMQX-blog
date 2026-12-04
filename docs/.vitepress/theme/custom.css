@@ -518,6 +518,62 @@
   opacity: 0.6;
 }
 
+/* 文章内的「本节思维导图」折叠块。
+ * 用原生 <details>，不依赖客户端 JS：收起时 HTML 里仍有完整结构，
+ * 搜索能命中，脚本被拦截时按钮也照样能点开。 */
+.vp-doc .mmap-fold {
+  margin: 18px 0 22px;
+  border: 1px solid var(--x-line);
+  border-radius: 12px;
+  background: var(--x-panel);
+  overflow: hidden;
+}
+.vp-doc .mmap-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--x-blue);
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+.vp-doc .mmap-toggle::-webkit-details-marker { display: none; }
+.vp-doc .mmap-toggle:hover { background: var(--x-blue-soft); }
+.vp-doc .mmap-toggle:focus-visible {
+  outline: 2px solid var(--x-blue);
+  outline-offset: -2px;
+}
+.vp-doc .mmap-fold[open] > .mmap-toggle { border-bottom: 1px solid var(--x-line); }
+.vp-doc .mmap-toggle-icon {
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid currentColor;
+  transition: transform 0.15s ease;
+}
+.vp-doc .mmap-fold[open] .mmap-toggle-icon { transform: rotate(90deg); }
+.vp-doc .mmap-toggle-state {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--x-muted);
+}
+.vp-doc .mmap-fold .mmap-when-open { display: none; }
+.vp-doc .mmap-fold[open] .mmap-when-open { display: inline; }
+.vp-doc .mmap-fold[open] .mmap-when-closed { display: none; }
+.vp-doc .mmap-fold-body { padding: 12px 14px 2px; }
+.vp-doc .mmap-fold .mmap-wrap { margin: 8px 0 6px; }
+.vp-doc .mmap-fold .mmap-hint { margin: 0 0 6px; }
+
+@media (max-width: 640px) {
+  .vp-doc .mmap-fold-body { padding: 10px 10px 2px; }
+  .vp-doc .mmap-toggle { padding: 9px 11px; }
+}
+
 /* ---------- 行内代码 ----------
  * 原文件用的是 <code class="inline">。.vp-doc 对行内代码本来就有样式，
  * 这里只补字距和颜色微调，不去覆盖主题的底色，避免和代码块风格脱节。

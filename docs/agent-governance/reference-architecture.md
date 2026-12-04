@@ -4,6 +4,8 @@ description: Agent 治理参考架构：接入层、治理层、运行层、观�
 
 # 3.1 技术栈与参考架构：给现有 Agent 系统叠上治理层
 
+<ArticleMindMap page="reference-architecture" />
+
 ## 1. 四层架构
 
 ```mermaid

@@ -8,6 +8,8 @@ description: Agent Governance 专栏：从 MCP 与 A2A 的能力边界出发，�
 >
 > 本栏目以 MCP 2025-11-25 与 2026-07-28 两代规范、A2A v1.0.0、NIST NCCoE 的 Agent 身份设计原则、OWASP Agentic Top 10 2026 为主要依据，讲一套能落地的治理方法。
 
+<ArticleMindMap page="index" label="栏目思维导图" />
+
 ## 一句话定位
 
 > Agent Governance 是围绕自主决策、工具调用与跨 Agent 协作建立的控制体系：让每一次行动都有身份、有权限、有护栏、有证据。

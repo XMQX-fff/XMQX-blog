@@ -4,6 +4,8 @@ description: 企业级 Agent 治理方案对比：Microsoft Foundry 的 Entra Ag
 
 # 3.3 企业级方案对比：云厂商的 Agent 治理能力
 
+<ArticleMindMap page="enterprise-platforms" />
+
 ## 1. 对比维度
 
 云厂商的 Agent 平台都在补治理能力，但执行点、覆盖范围、成熟度差异很大。对比时看六个维度：

@@ -4,6 +4,8 @@ description: 给 LangGraph 加 MCP 的系统补治理层的四步实战：先补
 
 # 3.4 实战示例：给一套 LangGraph 加 MCP 的系统加治理层
 
+<ArticleMindMap page="hands-on-governance-layer" />
+
 ## 0. 起点
 
 假设已有系统：

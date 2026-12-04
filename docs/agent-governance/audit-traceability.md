@@ -4,6 +4,8 @@ description: Agent 全链路审计：审计事件的核心字段、OpenTelemetry
 
 # 2.4 全链路审计：构建可追溯的 Agent 决策链
 
+<ArticleMindMap page="audit-traceability" />
+
 ## 1. 审计要回答什么
 
 一次 Agent 行为结束后，审计至少要能回答五个问题：

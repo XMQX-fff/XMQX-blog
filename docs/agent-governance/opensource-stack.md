@@ -4,6 +4,8 @@ description: Agent 治理开源生态选型：LangGraph 的检查点与中断、
 
 # 3.2 开源生态选型：从 LangGraph 到专用治理组件
 
+<ArticleMindMap page="opensource-stack" />
+
 ## 1. 先划清组件边界
 
 治理需要多种能力，社区里的组件各管一段。选型前先确认每件工具到底解决什么，避免把“能记录”当成“能拦截”，把“能过滤”当成“能授权”。

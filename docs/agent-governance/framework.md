@@ -4,6 +4,8 @@ description: Agent Governance 六大治理维度：身份与权限、工具调�
 
 # 二、Agent Governance 核心框架：六大治理维度
 
+<ArticleMindMap page="framework" />
+
 ## 1. 框架总览
 
 把 Agent 的生命周期拆开看，治理要覆盖六个面。每个面解决一个独立问题，缺一个，其他面就会漏水。

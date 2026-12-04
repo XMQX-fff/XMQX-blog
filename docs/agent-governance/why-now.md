@@ -4,6 +4,8 @@ description: Agent Governance 开篇：MCP 与 A2A 打开能力边界后，为�
 
 # 开篇：为什么现在必须谈 Agent Governance
 
+<ArticleMindMap page="why-now" />
+
 ## 一、能力边界被协议打开了
 
 过去两年，Agent 的能力扩张有两条清晰的路径。

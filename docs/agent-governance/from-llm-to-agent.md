@@ -4,6 +4,8 @@ description: 从 AI 治理到 Agent 治理的边界变化：传统 LLM 治理管
 
 # 一、从 AI 治理到 Agent 治理：到底有什么本质不同
 
+<ArticleMindMap page="from-llm-to-agent" />
+
 ## 1. 传统 LLM 治理的边界
 
 传统 LLM 应用的治理对象相对清楚：
