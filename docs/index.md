@@ -31,7 +31,7 @@ features:
     linkText: 进入栏目
   - icon: 🛡️
     title: Agent Governance
-    details: 面向生产的智能体治理专栏：身份与权限、MCP 工具网关、运行时护栏、全链路审计、跨 Agent 信任与记忆治理，共 17 篇。
+    details: 面向生产的智能体治理专栏：身份与权限、MCP 工具网关、运行时护栏、全链路审计、跨 Agent 信任与记忆治理，共 18 篇。
     link: /agent-governance/
     linkText: 进入栏目
   - icon: 🤝

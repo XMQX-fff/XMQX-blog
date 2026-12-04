@@ -42,6 +42,7 @@ description: Agent Governance 专栏：从 MCP 与 A2A 的能力边界出发，�
 | [三.3 运行时护栏](/agent-governance/runtime-guardrails) | 输入、规划、动作、输出四类护栏与熔断 | 要控制执行过程 |
 | [三.4 全链路审计](/agent-governance/audit-traceability) | 审计字段、OpenTelemetry、防篡改证据链 | 要满足追溯与合规 |
 | [三.5 A2A 跨 Agent 治理](/agent-governance/a2a-trust) | 信任域、签名卡片、任务委派与责任边界 | 要做多 Agent 协作 |
+| [三.6 数据与记忆治理](/agent-governance/data-memory) | 记忆作用域、写入与检索策略、保留删除、记忆投毒防护 | 要治理数据与记忆边界 |
 | [四.1 四层参考架构](/agent-governance/reference-architecture) | 接入、治理、运行、观测四层怎么落 | 要画目标架构 |
 | [四.2 开源生态选型](/agent-governance/opensource-stack) | LangGraph、LangChain、Trustcall、ContextForge、Langfuse、mem0 | 要选组件 |
 | [四.3 企业级方案对比](/agent-governance/enterprise-platforms) | Microsoft Foundry、AWS AgentCore、Google Agent Platform | 要做平台选型 |
@@ -55,21 +56,23 @@ description: Agent Governance 专栏：从 MCP 与 A2A 的能力边界出发，�
 
 ```text
 第 1 步  开篇 + 从 AI 治理到 Agent 治理
-         └─ 建立问题意识：风险来自自主行动，不只来自生成内容
+         └─ 建立问题意识：风险来自自主行动，生成内容只是其中一面
 
 第 2 步  六大治理维度
          └─ 先有框架，再选组件，避免一上来就堆工具
 
-第 3 步  核心能力四篇
-         ├─ 身份与权限    → 谁能做什么
-         ├─ MCP 工具网关  → 工具调用怎么被管住
-         ├─ 运行时护栏    → 执行中怎么叫停
-         └─ 全链路审计    → 事后怎么还原
+第 3 步  六大核心能力
+         ├─ 身份与权限      → 谁能做什么
+         ├─ MCP 工具网关    → 工具调用怎么被管住
+         ├─ 运行时护栏      → 执行中怎么叫停
+         ├─ 全链路审计      → 事后怎么还原
+         ├─ A2A 跨 Agent 治理 → 协作边界怎么定
+         └─ 数据与记忆治理  → 记住什么、留多久、怎么删
 
-第 4 步  协作与架构
-         ├─ A2A 跨 Agent 治理
+第 4 步  架构与选型
          ├─ 四层参考架构
-         └─ 开源选型 / 企业方案
+         ├─ 开源选型
+         └─ 企业方案对比
 
 第 5 步  动手与复盘
          ├─ 四步实战
@@ -80,12 +83,13 @@ description: Agent Governance 专栏：从 MCP 与 A2A 的能力边界出发，�
 
 ## 读者自检
 
-进入第 3 步之前，下面四问应当都能答上来：
+进入第 3 步之前，下面五问应当都能答上来：
 
 1. 一个 Agent 调用 `tools/call` 时，身份在协议的哪一层被验证？MCP 的 OAuth 流程里，`resource` 参数解决什么问题？
 2. 工具注解 `readOnlyHint` 为什么不能直接当作安全保证？客户端应当怎样对待来自非可信 Server 的注解？
 3. A2A 的 `TASK_STATE_AUTH_REQUIRED` 表示什么？一次授权结果能不能自动沿用到后续消息？
 4. 一条可复盘的审计记录，至少要能回答哪五个问题？
+5. 长期记忆的作用域应当从哪里解析？删除一条记忆时要覆盖哪些派生数据？
 
 答不上来的，先回到[六大治理维度](/agent-governance/framework)与对应的核心能力篇。
 

@@ -38,7 +38,8 @@
   （`docs/agent-governance/`）
   - 概览与学习路线 — `docs/agent-governance/index.md`
   - 开篇 / 从 AI 治理到 Agent 治理 / 六大治理维度
-  - 身份与权限 / MCP 工具调用网关 / 运行时护栏 / 全链路审计 / A2A 跨 Agent 治理
+  - 身份与权限 / MCP 工具调用网关 / 运行时护栏 / 全链路审计 / A2A 跨 Agent 治理 /
+    数据与记忆治理
   - 四层参考架构 / 开源生态选型 / 企业级方案对比 / 四步实战
   - 分场景实践 / 七个反模式 / 标准与趋势 / 最小落地路线图
 - **AgentNovel 设计文档**：NovelCraft（AI 小说创作系统）的设计文档（`docs/agentnovel/`，

@@ -197,7 +197,7 @@ A2A 核心规范提供身份、认证、任务状态、签名卡片、多租户�
 - [ ] 跨组织合同写清数据用途、保留、通知、审计配合
 - [ ] 委派链完整记录，能定位责任段
 
-下一站：[四.1 四层参考架构](/agent-governance/reference-architecture)。
+下一站：[三.6 数据与记忆治理](/agent-governance/data-memory)，把跨 Agent 交换的数据纳入同一条记忆边界。
 
 ## 参考资料
 

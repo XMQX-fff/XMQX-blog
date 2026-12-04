@@ -212,6 +212,8 @@ mem0 提供：
 - 记忆内容可能含敏感信息，写入前要过滤；
 - 记忆污染是 OWASP ASI06 的独立风险，需要来源与可信度标记。
 
+展开见[数据与记忆治理](/agent-governance/data-memory)。
+
 ## 9. 护栏：NeMo Guardrails 的工具轨
 
 NeMo Guardrails 的 IORails 引擎提供两类结构化工具轨：
