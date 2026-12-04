@@ -518,60 +518,184 @@
   opacity: 0.6;
 }
 
-/* 文章内的「本节思维导图」折叠块。
- * 用原生 <details>，不依赖客户端 JS：收起时 HTML 里仍有完整结构，
- * 搜索能命中，脚本被拦截时按钮也照样能点开。 */
-.vp-doc .mmap-fold {
-  margin: 18px 0 22px;
-  border: 1px solid var(--x-line);
-  border-radius: 12px;
-  background: var(--x-panel);
-  overflow: hidden;
-}
-.vp-doc .mmap-toggle {
+/* 文章内的「本节思维导图」入口与全屏弹层。
+ * 用原生 <dialog>：完整结构保留在 HTML 里，搜索能命中；showModal()
+ * 负责顶层渲染、焦点约束和 Esc 关闭，遮罩与层级交给浏览器处理。 */
+.vp-doc .mmap-open {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  margin: 18px 0 22px;
   padding: 10px 14px;
+  border: 1px solid var(--x-line);
+  border-radius: 12px;
+  background: var(--x-panel);
+  color: var(--x-blue);
+  font: inherit;
   font-size: 13.5px;
   font-weight: 650;
-  color: var(--x-blue);
+  text-align: left;
   cursor: pointer;
-  user-select: none;
-  list-style: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.vp-doc .mmap-toggle::-webkit-details-marker { display: none; }
-.vp-doc .mmap-toggle:hover { background: var(--x-blue-soft); }
-.vp-doc .mmap-toggle:focus-visible {
+.vp-doc .mmap-open:hover { background: var(--x-blue-soft); }
+.vp-doc .mmap-open:focus-visible {
   outline: 2px solid var(--x-blue);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
-.vp-doc .mmap-fold[open] > .mmap-toggle { border-bottom: 1px solid var(--x-line); }
-.vp-doc .mmap-toggle-icon {
-  width: 0;
-  height: 0;
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
-  border-left: 5px solid currentColor;
-  transition: transform 0.15s ease;
+.vp-doc .mmap-open-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
 }
-.vp-doc .mmap-fold[open] .mmap-toggle-icon { transform: rotate(90deg); }
-.vp-doc .mmap-toggle-state {
+.vp-doc .mmap-open-hint {
   margin-left: auto;
   font-size: 12px;
   font-weight: 500;
   color: var(--x-muted);
 }
-.vp-doc .mmap-fold .mmap-when-open { display: none; }
-.vp-doc .mmap-fold[open] .mmap-when-open { display: inline; }
-.vp-doc .mmap-fold[open] .mmap-when-closed { display: none; }
-.vp-doc .mmap-fold-body { padding: 12px 14px 2px; }
-.vp-doc .mmap-fold .mmap-wrap { margin: 8px 0 6px; }
-.vp-doc .mmap-fold .mmap-hint { margin: 0 0 6px; }
+.vp-doc .mmap-open svg,
+.vp-doc .mmap-close svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+html.mmap-modal-open,
+html.mmap-modal-open body { overflow: hidden; }
+
+.vp-doc .mmap-modal {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  overflow: hidden;
+}
+.vp-doc .mmap-modal[open] { display: flex; flex-direction: column; }
+.vp-doc .mmap-modal::backdrop { background: rgba(15, 23, 42, 0.55); }
+
+.vp-doc .mmap-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  flex: 0 0 auto;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--x-line);
+  background: var(--x-panel);
+}
+.vp-doc .mmap-modal-title { min-width: 0; }
+.vp-doc .mmap-modal-kicker {
+  margin: 0 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--x-muted);
+}
+.vp-doc .mmap-modal-title h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: clamp(18px, 1.7vw, 24px);
+  line-height: 1.25;
+}
+.vp-doc .mmap-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border: 1px solid var(--x-line);
+  border-radius: 999px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vp-doc .mmap-close:hover {
+  border-color: var(--x-blue);
+  color: var(--x-blue);
+}
+.vp-doc .mmap-close:focus-visible {
+  outline: 2px solid var(--x-blue);
+  outline-offset: 2px;
+}
+.vp-doc .mmap-close kbd {
+  padding: 0 5px;
+  border: 1px solid var(--x-line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--x-muted);
+}
+.vp-doc .mmap-modal-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 28px 32px 40px;
+}
+.vp-doc .mmap-modal .mmap-wrap {
+  flex: 0 0 auto;
+  margin-block: auto;
+  padding-bottom: 10px;
+}
+.vp-doc .mmap-modal .mmap {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 14.5px;
+}
+.vp-doc .mmap-modal .mmap-forest {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 22px;
+}
+.vp-doc .mmap-modal .mmap-branch {
+  flex: 1 1 0;
+  min-width: 205px;
+  max-width: 420px;
+}
+.vp-doc .mmap-modal .mmap-part {
+  padding: 10px 12px;
+  font-size: 15px;
+}
+.vp-doc .mmap-modal .mmap-box {
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.vp-doc .mmap-modal .mmap-leaves li { font-size: 13px; }
 
 @media (max-width: 640px) {
-  .vp-doc .mmap-fold-body { padding: 10px 10px 2px; }
-  .vp-doc .mmap-toggle { padding: 9px 11px; }
+  .vp-doc .mmap-open { padding: 9px 11px; }
+  .vp-doc .mmap-modal-head {
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .vp-doc .mmap-modal-body { padding: 14px 12px 24px; }
+  .vp-doc .mmap-close { gap: 6px; padding: 7px 10px; }
+  .vp-doc .mmap-close kbd { display: none; }
+  .vp-doc .mmap-modal .mmap { font-size: 13px; }
+  .vp-doc .mmap-modal .mmap-part { font-size: 13.5px; }
+  .vp-doc .mmap-modal .mmap-box { font-size: 13px; }
+  .vp-doc .mmap-modal .mmap-leaves li { font-size: 12px; }
 }
 
 /* ---------- 行内代码 ----------
